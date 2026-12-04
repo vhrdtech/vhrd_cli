@@ -25,6 +25,7 @@ This file is the single source of truth for what vhrd_cli does, what is broken a
 - `vc_complete`: shell completion and the rc block (COMP-1, COMP-2).
 - `vc_usage`: usage records per subcommand and flag, and their report (USAGE-1).
 - `vc_picker`: the fuzzy picker below the prompt, on Tab and on a key (PICK-1).
+- `vc_secret_file`: secret files on Windows: DPAPI sealing, owners, owner-only access (SECRET-1).
 - `repo_checks` (not published): the repo-wide tests.
 - `vc_test` (not published): the test harness the crates' tests share.
 
@@ -72,6 +73,10 @@ The other `vc_*` crates are planned under their areas below.
 
 - ✅ **PICK-1 vc-picker**: [`vc_picker`](vc_picker/src/lib.rs), the fuzzy picker drawn below the prompt on `/dev/tty` (guide sections 5.1 to 5.3): columns with a header that fit the terminal, the caller's own ranking (`Source`) then fuzzy matching with fzf's syntax, matched letters lit, a bottom line, Enter / Ctrl-Y / Esc (`state.rs`, `layout.rs`, `draw.rs`, `term.rs`). `vc_picker::tab` opens it from a completer with several hits and gives the pick as the one candidate; `vc_complete::tab_picker` says where it may run (bash, zsh, fish, not with `TOOL_TAB_PICKER=0`). The key: `vc_complete::Completion::pick_widget` registers the widget, `rc::Block::pick_key` binds it in the block (`Key::Alt('d')`). Tests: unit tests per module; `vc_picker/tests/it` drives the example CLI `pickdemo` in bash, zsh and fish in a pty (Tab, Ctrl-Y, Esc, `TOOL_TAB_PICKER=0`, Alt+D on and off). v0.3.
 - 📋 **PICK-3 help-lookup**: the help lookup over every command, flag and help text on the picker (guide section 4.1). Waits on CMD-1.
+
+## SECRET: secret files
+
+- ✅ **SECRET-1 vc-secret-file**: [`vc_secret_file`](vc_secret_file/src/lib.rs), what a secret store needs on Windows in place of mode `600`, the owner check and `O_NOFOLLOW`: `seal` and `unseal` with DPAPI in the user's scope and `CRYPTPROTECT_UI_FORBIDDEN`, the opened bytes wiped on drop and DPAPI's copy wiped before it is freed; `Sid::of_process`, `Sid::owner_of` an open file; `restrict_to_owner` sets the owner to the process's user and a protected access list for that user alone. `Sid` and `is_sealed` are plain Rust on every OS. The unsafe code is in `src/windows.rs`. Tests: `src/sid.rs` unit tests, `tests/it/main.rs` on Windows.
 
 ## Dropped and superseded
 

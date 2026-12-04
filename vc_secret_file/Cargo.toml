@@ -1,0 +1,21 @@
+[package]
+name = "vc_secret_file"
+description = "Secret files on Windows: DPAPI sealing in the user's scope, the owner of an open file and owner-only access"
+keywords = ["cli", "secret", "dpapi", "windows", "acl"]
+categories = ["command-line-interface", "os::windows-apis"]
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+version.workspace = true
+
+# DPAPI, the process token, a file's security descriptor: the crate's only unsafe code, in src/windows.rs
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_System_Threading",
+] }
+zeroize = { workspace = true }

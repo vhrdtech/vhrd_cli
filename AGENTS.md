@@ -55,6 +55,7 @@ Tools: [cargo-nextest](https://nexte.st/), [cargo-machete](https://github.com/bn
 
 - Added with `default-features = false` and only the features in use.
 - Pure-Rust crates only: no `-sys` crates, no bundled C, no `cc` or `bindgen` build steps. Check `cargo tree` when adding one. An exception needs a written reason here.
+- `vc_secret_file` takes `windows-sys` on Windows only: raw declarations of Windows' own DLLs, built without C. DPAPI and file security have no pure-Rust form. Its unsafe code stays in `src/windows.rs`, each block with a `// SAFETY:` comment.
 - Touching a Cargo.toml includes `cargo tree -d` for duplicated versions and `cargo machete` for unused ones; a big new dependency names its build cost (`cargo build --timings`) in the commit.
 - The outside crates cover the low layers (clap and clap_complete with `unstable-dynamic`, anstyle and anstream, indicatif, ratatui with crossterm, nucleo-matcher, linkme); these crates are the glue on top.
 

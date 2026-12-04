@@ -7,7 +7,7 @@ version = "0.1.0"
 
 [workspace]
 resolver = "3"
-members = ["repo_checks", "vc_build", "vc_complete", "vc_picker", "vc_test", "vc_ui", "vc_usage"]
+members = ["repo_checks", "vc_build", "vc_complete", "vc_picker", "vc_secret_file", "vc_test", "vc_ui", "vc_usage"]
 
 [workspace.dependencies]
 anyhow = { version = "1.0", default-features = false, features = ["std"] }
@@ -20,6 +20,8 @@ nucleo-matcher = { version = "0.3", default-features = false }
 ratatui = { version = "0.30", default-features = false }
 rustix = { version = "1.1", default-features = false }
 unicode-width = { version = "0.2", default-features = false }
+windows-sys = { version = "0.61", default-features = false }
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
 
 # the crates of this workspace that use each other
 vc_build = { path = "vc_build" }
