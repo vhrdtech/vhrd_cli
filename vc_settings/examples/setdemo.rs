@@ -1,12 +1,14 @@
-//! An example CLI with settings: every layer, `config show --origin`, `config schema` and `check`. The tests of
-//! vc_settings drive it.
+//! An example CLI with settings: every layer, `config show --origin`, `config set` and `unset`, `config schema` and
+//! `check`. The tests of vc_settings drive it.
 
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use vc_settings::{Layers, Loaded, MustUnderstand, Part, Secret, Tool, show, show_json};
+use vc_settings::{
+    Layer, Layers, Loaded, MustUnderstand, Part, SaveError, Secret, Tool, show, show_json,
+};
 use vc_ui::{Exit, ExitError, Paint, Warning, error_line};
 
 /// The settings of setdemo.
@@ -81,7 +83,8 @@ pub struct Approvals {
 #[derive(Parser)]
 #[command(
     name = "setdemo",
-    after_help = "Examples:\n  setdemo run --port 9000\n  SETDEMO_MCP_ENABLED=true setdemo config show --origin"
+    after_help = "Examples:\n  setdemo run --port 9000\n  SETDEMO_MCP_ENABLED=true setdemo config show --origin\n  \
+                  setdemo config set mcp.hosts '[\"a\", \"b\"]'"
 )]
 struct Cli {
     /// The port the server listens on (setting mcp.port)
@@ -123,8 +126,55 @@ enum Config {
         #[arg(long)]
         json: bool,
     },
+    /// Change a setting in a settings file, keeping its comments
+    Set {
+        /// The setting, dotted as in the file: mcp.port, agents.bob.model
+        key: String,
+        /// The value: true, 8080 and ["a", "b"] are what they say, anything else is a text
+        value: String,
+        /// The file to change
+        #[arg(long, value_enum, default_value_t)]
+        file: File,
+    },
+    /// Take a setting out of a settings file, so the layers below decide it
+    Unset {
+        /// The setting, dotted as in the file
+        key: String,
+        /// The file to change
+        #[arg(long, value_enum, default_value_t)]
+        file: File,
+    },
     /// Print the JSON Schema of the settings
     Schema,
+}
+
+/// A settings file that `config set` changes.
+#[derive(Clone, Copy, Default, ValueEnum)]
+enum File {
+    /// The person's own, under ~/.config
+    #[default]
+    User,
+    /// The project's, found from the current directory up, or the one --config names
+    Project,
+    /// The one for everybody on the machine
+    System,
+}
+
+impl File {
+    const fn layer(self) -> Layer {
+        match self {
+            Self::User => Layer::User,
+            Self::Project => Layer::Project,
+            Self::System => Layer::System,
+        }
+    }
+}
+
+impl std::fmt::Display for File {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let value = self.to_possible_value().expect("no value is skipped");
+        f.write_str(value.get_name())
+    }
 }
 
 pub fn tool() -> Tool<Demo> {
@@ -176,6 +226,27 @@ fn run(cli: &Cli) -> Result<(), ExitError> {
             }
         }
         Command::Config {
+            command: Config::Set { key, value, file },
+        } => {
+            let path = file_of(cli, &tool, *file)?;
+            let mut edit = tool.edit_file(file.layer(), &path).map_err(save_error)?;
+            edit.set_text(key, value).map_err(save_error)?;
+            edit.save().map_err(save_error)?;
+            changed(&layers().resolve(), key, Some(file.layer()));
+        }
+        Command::Config {
+            command: Config::Unset { key, file },
+        } => {
+            let path = file_of(cli, &tool, *file)?;
+            let mut edit = tool.edit_file(file.layer(), &path).map_err(save_error)?;
+            if !edit.unset(key).map_err(save_error)? {
+                let warning = Warning(format!("`{key}` was not set in {}", path.display()));
+                eprintln!("{}", error_line("setdemo", &warning, Paint::stderr()));
+            }
+            edit.save().map_err(save_error)?;
+            changed(&layers().resolve(), key, None);
+        }
+        Command::Config {
             command: Config::Schema,
         } => println!("{:#}", tool.schema()),
         Command::Check => {
@@ -193,13 +264,70 @@ fn run(cli: &Cli) -> Result<(), ExitError> {
     Ok(())
 }
 
-fn layers<'t>(cli: &Cli, tool: &'t Tool<Demo>) -> Layers<'t, Demo> {
-    let mut files = tool.files();
-    if let Some(config) = &cli.config {
-        files = files.with_project(config);
+fn files(cli: &Cli, tool: &Tool<Demo>) -> vc_settings::Files {
+    let files = tool.files();
+    match &cli.config {
+        Some(config) => files.with_project(config),
+        None => files,
     }
+}
+
+/// The settings file that `config set` changes: a project file that is not there yet is made in the current
+/// directory.
+fn file_of(cli: &Cli, tool: &Tool<Demo>, file: File) -> Result<PathBuf, ExitError> {
+    let files = files(cli, tool);
+    if let Some(path) = files.path(file.layer()) {
+        return Ok(path.to_owned());
+    }
+    match file {
+        File::Project => {
+            let cwd = std::env::current_dir().map_err(|e| Exit::FAILURE.error(e.to_string()))?;
+            Ok(cwd.join("setdemo.toml"))
+        }
+        File::User | File::System => {
+            let why = format!(
+                "there is no {file} settings file here: HOME and XDG_CONFIG_HOME are not set"
+            );
+            Err(Exit::CONFIG.error(why))
+        }
+    }
+}
+
+fn save_error(e: SaveError) -> ExitError {
+    let exit = match &e {
+        SaveError::NoSetting { .. } | SaveError::Refused(_) => Exit::BAD_ARGS,
+        SaveError::Unreadable(_) => Exit::CONFIG,
+        SaveError::Changed { .. } => Exit::TEMP_FAIL,
+        _ => Exit::FAILURE,
+    };
+    exit.error(e.to_string())
+}
+
+/// Prints the setting `key` as it is now in use, with a warning where a later layer wins over the file `written`.
+fn changed(loaded: &Loaded<Demo>, key: &str, written: Option<Layer>) {
+    let entries = loaded.entries_at(key);
+    let paint = Paint::stdout();
+    let part = |part, text: &str| match part {
+        Part::Key => paint.id(text),
+        Part::Value => text.to_owned(),
+        Part::Comment => paint.dim(text),
+    };
+    print!("{}", show(&entries, true, part));
+    let Some(written) = written else { return };
+    for entry in entries.iter().filter(|e| e.origin.layer > written) {
+        let why = format!(
+            "`{}` comes from the {}, which wins over the {}",
+            entry.key,
+            entry.origin,
+            written.name()
+        );
+        eprintln!("{}", error_line("setdemo", &Warning(why), Paint::stderr()));
+    }
+}
+
+fn layers<'t>(cli: &Cli, tool: &'t Tool<Demo>) -> Layers<'t, Demo> {
     tool.layers()
-        .files(&files)
+        .files(&files(cli, tool))
         .process_env()
         .flag("mcp.port", "--port", cli.port)
         .flag("mcp.enabled", "--enable", cli.enable.then_some(true))

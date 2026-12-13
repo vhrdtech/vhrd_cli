@@ -213,3 +213,110 @@ fn the_system_file_is_read_below_the_user_file() {
     assert_eq!((log.layer, log.line), (Layer::System, Some(2)));
     assert_eq!(log.file(), files.system);
 }
+
+#[test]
+fn config_set_changes_the_user_file_and_says_what_wins() {
+    let dir = Scratch::new("settings-set");
+    let user = write(&dir, USER_FILE, "# mine\n[mcp]\nport = 1  # old\n");
+    std::fs::create_dir_all(dir.0.join("project")).unwrap();
+    let r = run(&dir, "project", &[], &["config", "set", "mcp.port", "9000"]);
+    assert_eq!((r.err.as_str(), r.code), ("", Some(0)));
+    assert_eq!(
+        r.out,
+        "mcp.port = 9000  # user file DIR/home/.config/setdemo/setdemo.toml:3\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&user).unwrap(),
+        "# mine\n[mcp]\nport = 9000  # old\n"
+    );
+
+    let env = [("SETDEMO_MCP_PORT", "2")];
+    let r = run(
+        &dir,
+        "project",
+        &env,
+        &["config", "set", "mcp.port", "9001"],
+    );
+    assert_eq!(r.out, "mcp.port = 2  # environment SETDEMO_MCP_PORT\n");
+    assert_eq!(
+        r.err,
+        "setdemo: `mcp.port` comes from the environment SETDEMO_MCP_PORT, which wins over the user file\n"
+    );
+
+    // a wrong key or value is a usage error, and the file stays
+    let r = run(&dir, "project", &[], &["config", "set", "mcp.port", "x"]);
+    assert_eq!(
+        (r.err.as_str(), r.code),
+        (
+            "setdemo: DIR/home/.config/setdemo/setdemo.toml:3: `mcp.port`: invalid type: string \"x\", expected u16\n",
+            Some(2)
+        )
+    );
+    let r = run(&dir, "project", &[], &["config", "set", "mcp.prt", "1"]);
+    assert_eq!(
+        (r.err.as_str(), r.code),
+        (
+            "setdemo: `mcp.prt`: there is no such setting; known here: enabled, port, hosts, certificate, token\n",
+            Some(2)
+        )
+    );
+    assert_eq!(
+        std::fs::read_to_string(&user).unwrap(),
+        "# mine\n[mcp]\nport = 9001  # old\n"
+    );
+}
+
+#[test]
+fn config_set_makes_a_project_file_and_unset_takes_a_key_out() {
+    let dir = Scratch::new("settings-unset");
+    std::fs::create_dir_all(dir.0.join("project")).unwrap();
+    let args = ["config", "set", "mcp.hosts", "[\"p\"]", "--file", "project"];
+    let r = run(&dir, "project", &[], &args);
+    assert_eq!(
+        r.out,
+        "mcp.hosts = [\"p\"]  # project file DIR/project/setdemo.toml:2\n"
+    );
+    let project = dir.0.join("project/setdemo.toml");
+    assert_eq!(
+        std::fs::read_to_string(&project).unwrap(),
+        "[mcp]\nhosts = [\"p\"]\n"
+    );
+
+    // a project file cannot set approvals
+    let args = [
+        "config",
+        "set",
+        "approvals.tools",
+        "[\"w\"]",
+        "--file",
+        "project",
+    ];
+    let r = run(&dir, "project", &[], &args);
+    assert_eq!(r.code, Some(2));
+    assert!(
+        r.err
+            .starts_with("setdemo: DIR/project/setdemo.toml:4: `approvals` is held"),
+        "{}",
+        r.err
+    );
+
+    let r = run(
+        &dir,
+        "project",
+        &[],
+        &["config", "unset", "mcp.hosts", "--file", "project"],
+    );
+    assert_eq!((r.err.as_str(), r.code), ("", Some(0)));
+    assert_eq!(r.out, "mcp.hosts = [\"localhost\"]  # default\n");
+    assert_eq!(std::fs::read_to_string(&project).unwrap(), "");
+    let r = run(
+        &dir,
+        "project",
+        &[],
+        &["config", "unset", "mcp.hosts", "--file", "project"],
+    );
+    assert_eq!(
+        r.err,
+        "setdemo: `mcp.hosts` was not set in DIR/project/setdemo.toml\n"
+    );
+}

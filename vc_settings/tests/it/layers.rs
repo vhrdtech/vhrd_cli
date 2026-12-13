@@ -233,6 +233,10 @@ fn a_set_flag_is_read_as_a_variable_and_may_go_into_a_map() {
         shown(&loaded, "mcp.port"),
         "mcp.port = 9001  # flag --set\n"
     );
+    assert_eq!(
+        shown(&loaded, "agents.bob.model"),
+        "agents.bob.model = \"m\"  # flag --set\n"
+    );
 }
 
 #[test]
