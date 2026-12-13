@@ -4,6 +4,12 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `vc_settings`: typed settings from defaults, files, `TOOL_*` variables and flags, with the origin of every value (CFG-1).
+- `vc_settings::MustUnderstand` and `Secret`: a section held whole when not understood, a value never shown (CFG-1).
+- The CLI UX guide's section 10 names `vc_settings`, the file names and what a project file cannot set (CFG-1).
+
 ## [0.1.1] - 2026-12-13
 
 ### Added

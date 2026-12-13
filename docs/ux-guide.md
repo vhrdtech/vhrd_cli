@@ -290,12 +290,18 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
 ## 10. Configuration and environment
 
 - 📘 **Settings come in layers; the later wins per key.** Built-in defaults, then the system file, the user file (XDG: `~/.config/TOOL/`), the project file found by walking up from the current directory, then `TOOL_*` environment variables, then flags. `TOOL config show --origin` says where each value came from.
+  - The crate is `vc_settings`: a settings struct, `tool.layers().files(..).process_env().flag(..).load()`, and the lines of `config show`. The file is `TOOL.toml` in every layer (`/etc/TOOL/TOOL.toml` for the system), and `--config FILE` takes the place of the project's.
+  - Sections and maps merge key by key; a list is replaced whole. An empty environment variable counts as not set.
   - [Portwright design "Configuration"; clig "Apply configuration parameters in order of precedence", "Follow the XDG-spec"]
 - 🔒 **Every tunable is a setting,** declared in the tool's typed settings schema with its default and a doc line. Code holds only the default.
   - Why: a config portal shows and changes it without a form written by hand.
+  - In `vc_settings` the schema is the struct itself: its `Default`, its doc comments and its field types. `Tool::schema` gives it as JSON Schema.
   - [rule: "No hardcoded constants"]
 - 📘 **Config is read forward compatible.** A command that only reads skips a key it does not know, with one warning on stderr (file, key path, this version). `TOOL check` refuses it. Must-understand sections (rights, approvals, secrets) are held whole instead of guessed.
   - Why: a newer machine's config must not stop an older binary, and a typo must still be caught.
+  - A bad value is no unknown key: a CLI stops with 78 and names the file, the line and the key; an app starts without that value and says so.
+  - A project file cannot set a must-understand section: the section is held, and the warning points at the user file. Why: the project file comes with the checkout, maybe from somebody else.
+  - In `vc_settings`: `Loaded::problems` are the warnings, `Layers::check` is for `TOOL check`, `MustUnderstand<T>` marks the section and `Secret<T>` a value that is never shown.
   - [an internal CLI's CLI-13 to CLI-17]
 - 📘 **Device selection follows one order:** the flag, then its environment variable, then the project file, then auto-selection when exactly one device is present. An ambiguous selector is an error that lists the choices.
   - [Portwright design "Device selection"; `ww` `DeviceArgs`]
@@ -338,6 +344,7 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
 - stdout for data, stderr for the rest, a JSON form for every command;
 - errors prefixed with the tool's name, documented exit codes;
 - parsing through `vc_ui::parse` or `vc_ui::matches`, so a missing choice lists the choices;
+- settings through `vc_settings`, with `config show --origin` and `check`;
 - progress bars for long steps;
 - `--version` from the worktree-safe `build.rs`;
 - usage signals and skill-tree entries;

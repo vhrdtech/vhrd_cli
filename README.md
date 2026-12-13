@@ -11,6 +11,7 @@ Small shared crates for Rust command-line tools, and the guide they follow: the 
   - planned: `vc_cmd`, `vc_steps`: commands that register themselves, steps with progress, tables and deploy summaries.
   - `vc_picker`: a fuzzy picker below the prompt, opened by Tab when a value has several hits or by a key such as Alt+D.
   - `vc_secret_file`: secret files on Windows, sealed with DPAPI for the user, their owner checked, access for the owner alone.
+  - `vc_settings`: settings from defaults, files, environment variables and flags in one typed struct, with the origin of every value.
   - planned: `vc_template`: a small CLI that shows every piece.
 
 A CLI takes them as git dependencies on the default branch, with no tag or rev: `vc_ui = { git = "https://github.com/vhrdtech/vhrd_cli" }`. Its Cargo.lock fixes the version.
@@ -22,7 +23,7 @@ What works and what is planned: [FEATURES.md](FEATURES.md). Changes: [CHANGELOG.
 ## Commands
 
 - `just test`: all tests (`just test --changed`: only the crates changed against main and their dependents).
-- `just lint`: clippy, formatting and unused dependencies; it only checks.
+- `just lint`: clippy (for `vc_settings` on wasm32 too), formatting and unused dependencies; it only checks.
 - `just install`, `just deploy`: build with the deploy profile; `deploy` first brings the checkout up to main.
 
 The tests run through [cargo-nextest](https://nexte.st/); `just lint` needs [cargo-machete](https://github.com/bnjbvr/cargo-machete).

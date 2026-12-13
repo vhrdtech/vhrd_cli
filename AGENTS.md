@@ -2,7 +2,7 @@
 
 Guidance for AI agents and contributors. Read this before changing code.
 
-vhrd_cli is the common platform for the Rust command-line tools in the vhrdtech repos: the CLI UX guide plus small shared crates (`vc_*`) for shell completion, the `--version` line, colour, errors, progress and deploy reports, the command registry, usage records and the picker. It is the CLI twin of [vhrd_egui](https://github.com/vhrdtech/vhrd_egui). The repo is public: see *Public repo* below.
+vhrd_cli is the common platform for the Rust command-line tools in the vhrdtech repos: the CLI UX guide plus small shared crates (`vc_*`) for shell completion, the `--version` line, colour, errors, progress and deploy reports, settings, the command registry, usage records and the picker. It is the CLI twin of [vhrd_egui](https://github.com/vhrdtech/vhrd_egui). The repo is public: see *Public repo* below.
 
 ## The CLI UX guide
 
@@ -37,7 +37,7 @@ A Cargo workspace from the start, edition 2024, one shared version (`[workspace.
 
 - `docs/ux-guide.md`: the CLI UX guide.
 - `repo_checks/`: not published; tests only (`tests/docs.rs`): the guide's path, sections and links, and no private paths in any Markdown file.
-- `vc_build`, `vc_ui`, `vc_complete`: the v0.1 crates; `vc_usage` (v0.2); `vc_picker` (v0.3). The others join as they are written (FEATURES.md lists them): `vc_cmd`, `vc_steps`, `vc_template` (v0.2).
+- `vc_build`, `vc_ui`, `vc_complete`: the v0.1 crates; `vc_usage` (v0.2); `vc_picker` (v0.3); `vc_secret_file`, `vc_settings`. The others join as they are written (FEATURES.md lists them): `vc_cmd`, `vc_steps`, `vc_template` (v0.2).
 - `vc_test`: not published; the test harness the crates' tests share (example binaries, scratch directories, shells in a pty).
 
 **The workspace rule:** each crate does one job, so a CLI depends on only what it uses. Heavy parts (indicatif, ratatui with crossterm, a fuzzy matcher) sit in crates of their own and are never pulled in by a light crate such as `vc_build` or `vc_ui`. A crate that grows past about 20,000 lines, or holds parts that change at their own pace, is split before it grows on. Shared dependency versions go in the root `[workspace.dependencies]`.
@@ -45,7 +45,7 @@ A Cargo workspace from the start, edition 2024, one shared version (`[workspace.
 ## Commands
 
 - `just test`: every test (cargo nextest, then the doc tests). `just test --changed`: only the crates changed against main and the crates that depend on them; run it before handing work over.
-- `just lint`: clippy with warnings as errors, `cargo fmt --check`, `cargo machete`. It only checks, never edits.
+- `just lint`: clippy with warnings as errors (`vc_settings` on wasm32 too), `cargo fmt --check`, `cargo machete`. It only checks, never edits.
 - `just install`: build with the deploy profile (release, incremental). The crates are libraries, so nothing goes on PATH yet; when a binary comes (`vc_template`), `install` puts it on PATH exactly once: through our internal installer when it's available, otherwise `cargo install --locked --path CRATE`, never both.
 - `just deploy`: refuse on local changes, `git pull --ff-only`, then `just install`.
 
@@ -59,7 +59,7 @@ Tools: [cargo-nextest](https://nexte.st/), [cargo-machete](https://github.com/bn
 - Pure-Rust crates only: no `-sys` crates, no bundled C, no `cc` or `bindgen` build steps. Check `cargo tree` when adding one. An exception needs a written reason here.
 - `vc_secret_file` takes `windows-sys` on Windows only: raw declarations of Windows' own DLLs, built without C. DPAPI and file security have no pure-Rust form. Its unsafe code stays in `src/windows.rs`, each block with a `// SAFETY:` comment.
 - Touching a Cargo.toml includes `cargo tree -d` for duplicated versions and `cargo machete` for unused ones; a big new dependency names its build cost (`cargo build --timings`) in the commit.
-- The outside crates cover the low layers (clap and clap_complete with `unstable-dynamic`, anstyle and anstream, indicatif, ratatui with crossterm, nucleo-matcher, linkme); these crates are the glue on top.
+- The outside crates cover the low layers (clap and clap_complete with `unstable-dynamic`, anstyle and anstream, indicatif, ratatui with crossterm, nucleo-matcher, linkme, serde with schemars and toml); these crates are the glue on top.
 
 ## Code conventions
 

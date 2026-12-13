@@ -7,7 +7,17 @@ version = "0.1.1"
 
 [workspace]
 resolver = "3"
-members = ["repo_checks", "vc_build", "vc_complete", "vc_picker", "vc_secret_file", "vc_test", "vc_ui", "vc_usage"]
+members = [
+  "repo_checks",
+  "vc_build",
+  "vc_complete",
+  "vc_picker",
+  "vc_secret_file",
+  "vc_settings",
+  "vc_test",
+  "vc_ui",
+  "vc_usage",
+]
 
 [workspace.dependencies]
 anyhow = { version = "1.0", default-features = false, features = ["std"] }
@@ -19,6 +29,21 @@ libc = { version = "0.2", default-features = false }
 nucleo-matcher = { version = "0.3", default-features = false }
 ratatui = { version = "0.30", default-features = false }
 rustix = { version = "1.1", default-features = false }
+# preserve_order: a schema lists the settings in the order of their struct
+schemars = { version = "1.2", default-features = false, features = [
+  "preserve_order",
+  "std",
+] }
+serde = { version = "1.0", default-features = false, features = ["std"] }
+serde_json = { version = "1.0", default-features = false, features = ["std"] }
+serde_path_to_error = { version = "0.1", default-features = false }
+toml = { version = "1.2", default-features = false, features = [
+  "display",
+  "parse",
+  "preserve_order",
+  "serde",
+  "std",
+] }
 unicode-width = { version = "0.2", default-features = false }
 windows-sys = { version = "0.61", default-features = false }
 zeroize = { version = "1.8", default-features = false, features = ["alloc"] }

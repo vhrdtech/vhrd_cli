@@ -1,0 +1,32 @@
+[package]
+name = "vc_settings"
+description = "Layered typed settings for CLIs and apps: defaults, system, user and project files, environment and flags, with the origin of every value"
+keywords = ["settings", "config", "cli", "toml", "schema"]
+categories = ["config"]
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
+schemars.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_path_to_error.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+clap = { workspace = true, features = [
+  "derive",
+  "error-context",
+  "help",
+  "usage",
+] }
+schemars = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+vc_ui.workspace = true
+
+# the harness drives the example CLI in Unix scratch directories
+[target.'cfg(unix)'.dev-dependencies]
+vc_test.workspace = true

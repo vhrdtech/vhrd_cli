@@ -20,9 +20,10 @@ test-all:
     cargo nextest run --workspace
     cargo test --workspace --doc
 
-# Checks only, never edits: clippy (warnings are errors), formatting, no unused dependency
+# Checks only, never edits: clippy (warnings are errors; vc_settings on wasm32 too), formatting, no unused dependency
 lint:
     cargo clippy --workspace --all-targets -- -D warnings
+    cargo clippy -p vc_settings --target wasm32-unknown-unknown -- -D warnings
     cargo fmt --all --check
     cargo machete
 
