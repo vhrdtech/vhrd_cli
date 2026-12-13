@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
 ### Added
 
 - `vc_settings::Edit`: change or unset one setting in a file, keeping its comments, order and unknown keys (CFG-2).
