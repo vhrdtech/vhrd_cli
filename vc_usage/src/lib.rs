@@ -31,7 +31,7 @@
 //! }
 //!
 //! fn main() {
-//!     let matches = Cli::command().get_matches();
+//!     let matches = vc_ui::matches(Cli::command);
 //!     vc_usage::record(&Cli::command(), &matches, None);
 //!     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|e| e.exit());
 //!     match cli.cmd {

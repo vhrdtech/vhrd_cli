@@ -5,7 +5,7 @@ Small shared crates for Rust command-line tools, and the guide they follow: the 
 - **The guide:** [docs/ux-guide.md](docs/ux-guide.md) says how a CLI looks and behaves: completion, help, colour, output, errors and exit codes, progress, prompts, configuration, `--version` and the tests that keep it so. Read it before building or changing a CLI.
 - **The crates** (`vc_*`) do the parts every CLI needs, so a new CLI gets them by adding a dependency instead of copying code:
   - `vc_build`: the `--version` line with version, git SHA and commit time.
-  - `vc_ui`: colour that turns off without a terminal or with `NO_COLOR`, the error line, exit codes, safe printing of outside strings.
+  - `vc_ui`: colour that turns off without a terminal or with `NO_COLOR`, the error line, exit codes, safe printing of outside strings, and parsing whose errors list the choices for a missing argument or subcommand.
   - `vc_complete`: bash, zsh and fish completion with live values and help texts, on clap's dynamic completion.
   - `vc_usage`: each run counted per subcommand and flag in a small local file, and a report that names the parts nobody uses.
   - planned: `vc_cmd`, `vc_steps`: commands that register themselves, steps with progress, tables and deploy summaries.

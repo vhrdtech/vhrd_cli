@@ -1,6 +1,6 @@
 [package]
 name = "vc_test"
-description = "Test harness of the vhrd_cli crates: example binaries, scratch directories, a clean environment and shells in a pty"
+description = "Test harness of the vhrd_cli crates: example binaries, scratch directories, a clean environment, shells in a pty and the check of a CLI's usage errors"
 publish = false
 authors.workspace = true
 edition.workspace = true
@@ -9,4 +9,5 @@ repository.workspace = true
 version.workspace = true
 
 [dependencies]
+clap = { workspace = true, features = ["error-context"] }
 rustix = { workspace = true, features = ["process", "pty", "std", "termios"] }

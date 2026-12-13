@@ -16,3 +16,4 @@ clap_complete = { workspace = true }
 [dev-dependencies]
 clap = { workspace = true, features = ["error-context", "help", "usage"] }
 vc_test.workspace = true
+vc_ui.workspace = true

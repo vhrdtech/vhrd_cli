@@ -4,6 +4,13 @@
 //! A test starts a shell with [`Pty::session`], types a line and keys with [`Pty::send`], waits for output with
 //! [`Pty::wait`] and reads the shell's line buffer back with [`Pty::line`]. A shell that is not installed gives
 //! `None` from [`shell`] with a line on stderr, and the test returns early.
+//!
+//! [`missing_choices_listed`] runs a CLI through every command that asks for a choice and fails where the error
+//! leaves the choices out.
+
+mod choices;
+
+pub use choices::missing_choices_listed;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};

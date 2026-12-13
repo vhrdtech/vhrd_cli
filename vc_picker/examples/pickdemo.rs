@@ -146,7 +146,7 @@ fn main() -> ExitCode {
     vc_complete::Completion::new(cli)
         .pick_widget("pick", "open")
         .complete();
-    match cli().get_matches().subcommand() {
+    match vc_ui::matches(cli).subcommand() {
         Some(("open", args)) => {
             let words: Vec<&String> = args.get_many("words").into_iter().flatten().collect();
             println!("open: {words:?}");

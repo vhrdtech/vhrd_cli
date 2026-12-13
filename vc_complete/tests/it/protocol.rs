@@ -110,7 +110,7 @@ fn bash_gives_nothing_for_a_failing_value_and_says_nothing() {
     assert!(bash("vcdemo panic x").is_empty());
     assert_eq!(
         bash("vcdemo fail "),
-        ["--help"],
+        ["--color", "--help"],
         "an empty word gets the flags, as clap gives them"
     );
 }
@@ -196,7 +196,7 @@ fn zsh_gets_values_with_help_and_escaped_colons() {
     let index = [("_CLAP_COMPLETE_INDEX", "2")];
     assert_eq!(
         ask("zsh", &["vcdemo", "open"], &index),
-        "alpha one:the first document\nalpha two:the second document\nbeta:a plain name\nit's:a name with a quote\n--help:Print help",
+        "alpha one:the first document\nalpha two:the second document\nbeta:a plain name\nit's:a name with a quote\n--color:Colour: auto (when the output is a terminal and NO_COLOR is not set), always or never\n--help:Print help (see more with '--help')",
         "an empty current word zsh leaves out"
     );
 }

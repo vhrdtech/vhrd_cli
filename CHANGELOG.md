@@ -7,6 +7,13 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 ### Added
 
 - `vc_secret_file`: DPAPI sealing in the user's scope, file owners and owner-only access for secret files on Windows (SECRET-1).
+- `vc_ui::parse` and `vc_ui::matches`: an error for a missing argument or subcommand lists the choices with help texts (UI-3).
+- `vc_test::missing_choices_listed`: a CLI's own test fails where such an error leaves the choices out (UI-3).
+- The CLI UX guide says that CLIs parse with `vc_ui::parse` or `vc_ui::matches` (UI-3).
+
+### Changed
+
+- `vc_ui` turns on clap's `color` feature: help and usage errors of its CLIs are coloured at a terminal (UI-3).
 
 ## [0.1.0] - 2026-11-25
 

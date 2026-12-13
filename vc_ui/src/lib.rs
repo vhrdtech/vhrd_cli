@@ -1,6 +1,7 @@
 //! What every CLI prints the same way (UI-1): colour that turns off without a terminal, the error line with the
-//! tool's name in front, exit codes as a documented contract, and outside strings escaped before they reach the
-//! terminal. The rules are in the CLI UX guide, `docs/ux-guide.md` sections 6 and 7.
+//! tool's name in front, exit codes as a documented contract, usage errors that list the choices ([`parse`]), and
+//! outside strings escaped before they reach the terminal. The rules are in the CLI UX guide, `docs/ux-guide.md`
+//! sections 6 and 7.
 //!
 //! A `main` that uses all of it:
 //!
@@ -21,18 +22,19 @@
 //!
 //! fn main() -> std::process::ExitCode {
 //!     vc_ui::restore_sigpipe();
-//!     let cli = Cli::parse();
+//!     let cli: Cli = vc_ui::parse();
 //!     cli.color.apply();
 //!     vc_ui::finish("tool", run(cli), |_| None).into()
 //! }
 //! ```
 //!
-//! The crate is light on purpose: anstyle for the styles, clap for the `--color` flag, unicode-width for column
-//! widths. Progress bars and tables live in `vc_steps`.
+//! The crate is light on purpose: anstyle for the styles, clap for the `--color` flag and the parsing,
+//! unicode-width for column widths. Progress bars and tables live in `vc_steps`.
 
 mod color;
 mod error;
 mod exit;
+mod parse;
 mod signal;
 mod untrusted;
 mod width;
@@ -44,6 +46,7 @@ pub use color::{
 };
 pub use error::{ExitError, Warning, error_line, finish, is_broken_pipe};
 pub use exit::Exit;
+pub use parse::{matches, parse, try_matches_from, try_parse_from};
 pub use signal::restore_sigpipe;
 pub use untrusted::{Untrusted, escape};
 pub use width::{strip_ansi, visible_width};

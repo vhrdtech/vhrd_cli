@@ -1,11 +1,15 @@
 //! A small CLI with live completion values, the way a real one uses vc_complete; the tests drive it in the shells.
+//! It parses with `vc_ui::matches`, so a missing value or subcommand is answered with the choices: `vcdemo glow`,
+//! `vcdemo lights`.
 //!
 //! Try it in bash: `cargo build --example vcdemo`, put `target/debug/examples` on `PATH`, then
 //! `source <(COMPLETE=bash vcdemo)` and `vcdemo open <TAB>`.
 
-use clap::{Arg, ArgAction, Command};
+use clap::builder::PossibleValue;
+use clap::{Arg, ArgAction, Args as _, Command, FromArgMatches as _};
 use clap_complete::{ArgValueCompleter, CompletionCandidate};
 use std::ffi::OsStr;
+use vc_ui::ColorFlag;
 
 /// The documents `open` and `find` complete: names with spaces and quotes, each with a help text.
 fn docs() -> Vec<(String, String)> {
@@ -63,9 +67,34 @@ fn value(name: &'static str, completer: ArgValueCompleter) -> Arg {
     Arg::new(name).action(ArgAction::Append).add(completer)
 }
 
-fn cli() -> Command {
-    Command::new("vcdemo")
+/// A required argument with a fixed set of values, each with a help text.
+fn effect() -> Arg {
+    Arg::new("effect")
+        .value_name("EFFECT")
+        .help("What the lights do")
+        .required(true)
+        .value_parser([
+            PossibleValue::new("solid").help("One colour"),
+            PossibleValue::new("breathe").help("Fades in and out"),
+        ])
+}
+
+/// The command tree; the tests read it too.
+pub fn cli() -> Command {
+    ColorFlag::augment_args(Command::new("vcdemo"))
         .about("Shows vc_complete's live values")
+        .subcommand(
+            Command::new("glow")
+                .about("Set what the lights do")
+                .arg(effect()),
+        )
+        .subcommand(
+            Command::new("lights")
+                .about("The lights one by one")
+                .subcommand_required(true)
+                .subcommand(Command::new("on").about("Switch a light on"))
+                .subcommand(Command::new("off").about("Switch a light off")),
+        )
         .subcommand(Command::new("open").about("Open a document").arg(value(
             "doc",
             ArgValueCompleter::new(vc_complete::values(|| Ok::<_, std::io::Error>(docs()))),
@@ -118,12 +147,14 @@ fn cli() -> Command {
 
 fn main() {
     vc_complete::complete(cli);
-    let m = cli().get_matches();
+    let m = vc_ui::matches(cli);
+    ColorFlag::from_arg_matches(&m).unwrap_or_default().apply();
     if let Some((sub, args)) = m.subcommand() {
-        let ids: Vec<_> = args.ids().map(|id| id.as_str().to_string()).collect();
-        let values: Vec<String> = ids
-            .iter()
-            .flat_map(|id| args.get_many::<String>(id).into_iter().flatten().cloned())
+        // the global --color is not a String, and not a value of the subcommand
+        let values: Vec<&String> = args
+            .ids()
+            .filter_map(|id| args.try_get_many::<String>(id.as_str()).ok().flatten())
+            .flatten()
             .collect();
         println!("{sub}: {values:?}");
     }

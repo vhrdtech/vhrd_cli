@@ -227,6 +227,10 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
   - Why: the person reads the fix, not a backtrace; the prefix tells which tool spoke inside a pipeline.
   - Example (the shape): `tool: no task 2618#99 (tool ls PROJECT lists its tasks)`.
   - [an internal CLI's AGENTS.md "Conventions"; Portwright design "Errors under json"; clig "Catch errors and rewrite them for humans"]
+- 📘 **An error that asks for a choice lists the choices.** A missing argument with a fixed set of values is answered with every value and its help text, a missing subcommand with the subcommands and what each is for. Rust: a CLI parses with `vc_ui::parse` in place of clap's `Parser::parse`, or with `vc_ui::matches(cli)` on clap's builder API. The exit code stays 2, and `--color` and `NO_COLOR` hold for the error too.
+  - Why: clap lists the values after a wrong value, but after a missing one it only names the argument, and the person has to run `--help` to go on.
+  - Example: `vcdemo glow` prints `tip: possible values for <EFFECT>:`, then `solid    One colour` and `breathe  Fades in and out`, each on its own line.
+  - Each CLI keeps it with `vc_test::missing_choices_listed` in its tests (section 12).
 - 📘 **No `unwrap` or `expect` on data from files, the network, a device or the user.** Errors carry context (`anyhow` with `.context(...)` in the CLI, typed errors in the library).
   - [AGENTS.md of several internal CLIs, including portwright and gw121]
 - 📘 **A failed step shows its tail and keeps the rest.** Captured output of a step is shown only on failure (or with `-v`): its last 40 lines, then the path of the whole log in a private file.
@@ -320,6 +324,7 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
 - 📘 **Colour:** per command family, the plain output has no escape codes, and the coloured output minus its escapes equals the plain output (an internal CLI's CLI-9, `tests/colour.rs`).
 - 📘 **Terminal behaviour:** frames, progress and final lines tested at a real pty at a fixed width (an internal CLI's CLI-11, `tests/frame.rs`).
 - 📘 **Exit codes and JSON:** the built binary runs against fixtures and the test checks the exit code and the JSON shape (mdcheck `tests/check.rs`, pw's exit table).
+- 📘 **Choices in usage errors:** `vc_test::missing_choices_listed(bin, &cli)` walks the command tree, runs the built binary once for each command that needs a choice, and fails where the error leaves a value or a subcommand out (section 7).
 - 🔒 **Registry:** a test checks the registered commands against the expected list (section 3).
 
 ## 13. Checklists
@@ -332,6 +337,7 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
 - colour from one style set, off without a TTY, with `NO_COLOR` or `--color never`;
 - stdout for data, stderr for the rest, a JSON form for every command;
 - errors prefixed with the tool's name, documented exit codes;
+- parsing through `vc_ui::parse` or `vc_ui::matches`, so a missing choice lists the choices;
 - progress bars for long steps;
 - `--version` from the worktree-safe `build.rs`;
 - usage signals and skill-tree entries;

@@ -21,7 +21,7 @@ This file is the single source of truth for what vhrd_cli does, what is broken a
 ## Crates
 
 - `vc_build`: the `--version` line (VER-1).
-- `vc_ui`: colour, the error line, exit codes, safe printing (UI-1).
+- `vc_ui`: colour, the error line, exit codes, safe printing (UI-1), the parse entry point (UI-3).
 - `vc_complete`: shell completion and the rc block (COMP-1, COMP-2).
 - `vc_usage`: usage records per subcommand and flag, and their report (USAGE-1).
 - `vc_picker`: the fuzzy picker below the prompt, on Tab and on a key (PICK-1).
@@ -46,6 +46,7 @@ The other `vc_*` crates are planned under their areas below.
 ## UI: colour, errors and safe printing
 
 - ✅ **UI-1 vc-ui**: `vc_ui`, on anstyle without indicatif. `--color auto|always|never` (`ColorFlag`), off per stream when it is not a terminal or with `NO_COLOR` set and not empty; one style set with paint helpers (good, warn, err, dim, id, date, status words, `next:` hints, `HEADING`) and `Paint::ON`/`OFF` for tests; `visible_width` and `strip_ansi` (CSI, OSC, wide characters); the error line `tool: message: cause: cause`, escaped, red or yellow for a `Warning`; `Exit` with 0, 1, 2, tool categories 3 to 63, 75 and 78, and `finish` for the end of `main`; `Untrusted` and `escape` for outside strings; `restore_sigpipe` (guide sections 6 and 7). Tests: unit tests per module, `vc_ui/tests/process.rs` runs SIGPIPE, the error line and exit codes in a child process.
+- ✅ **UI-3 missing-choices**: `vc_ui::parse` and `vc_ui::matches` ([`parse.rs`](vc_ui/src/parse.rs)), called in place of clap's `Parser::parse` and `get_matches`: a missing argument with possible values lists them with their help texts, also within a required group, and a missing subcommand lists the subcommands with theirs (guide section 7). Every usage error, `--help` and `--version` follow `--color` and `NO_COLOR`; exit codes stay clap's. `try_parse_from` and `try_matches_from` return the error instead. `vc_test::missing_choices_listed` ([`choices.rs`](vc_test/src/choices.rs)) runs a CLI's binary through its command tree and fails where an error leaves the choices out. Where clap prints the short help instead of an error (`arg_required_else_help`), that help stays as clap has it. Tests: unit tests in `parse.rs`, `vc_complete/tests/it/usage.rs` on the example CLI `vcdemo`.
 
 ## COMP: shell completion
 
