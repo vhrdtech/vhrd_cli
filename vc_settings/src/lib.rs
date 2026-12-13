@@ -10,6 +10,9 @@
 //!   `TOOL check`, which refuses it. A [`MustUnderstand`] section (rights, approvals, secrets) with such a key is
 //!   held whole, and so is one that a project file sets.
 //! - [`show`] and [`show_json`] give the lines of `config show --origin`; a [`Secret`] is never shown.
+//! - [`Tool::edit_file`] changes one setting in a file for `config set` and a settings page ([`Edit`]), keeping its
+//!   comments, its order and the keys this version does not know (CFG-2). [`Layers::flag_text`] takes
+//!   `--set KEY=VALUE`.
 //!
 //! The crate prints nothing, knows no clap and no GUI, and builds for wasm32, where there are no files: the stored
 //! text goes to [`Layers::text`].

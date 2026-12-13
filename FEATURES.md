@@ -26,7 +26,7 @@ This file is the single source of truth for what vhrd_cli does, what is broken a
 - `vc_usage`: usage records per subcommand and flag, and their report (USAGE-1).
 - `vc_picker`: the fuzzy picker below the prompt, on Tab and on a key (PICK-1).
 - `vc_secret_file`: secret files on Windows: DPAPI sealing, owners, owner-only access (SECRET-1).
-- `vc_settings`: settings in layers with the origin of every value (CFG-1).
+- `vc_settings`: settings in layers with the origin of every value (CFG-1), and one setting changed in a file (CFG-2).
 - `repo_checks` (not published): the repo-wide tests.
 - `vc_test` (not published): the test harness the crates' tests share.
 
@@ -61,7 +61,7 @@ The other `vc_*` crates are planned under their areas below.
 ## CFG: settings
 
 - ✅ **CFG-1 vc-settings**: [`vc_settings`](vc_settings/src/lib.rs), the guide's section 10 for CLIs and apps, without clap or a GUI. A serde struct with doc comments declares the settings, and its JSON Schema (schemars) drives the rest (`schema.rs`, `tool.rs`). Layers: defaults, the system, user and project `TOOL.toml` (`files.rs`), `TOOL_*` variables and flags (`layers.rs`), merged per key with the place of every value (`resolve.rs`). Unknown keys warn, `Layers::check` refuses them; `load` refuses a bad value, `resolve` leaves it out and names it. `MustUnderstand` sections are held whole, also where a project file sets one or the system or user file is unreadable; `Secret` values are never shown (`mark.rs`). `show` and `show_json` give `config show --origin` (`loaded.rs`). Files are bounded (`FILE_BYTES_MAX`) and so are the bad values named per layer. Builds for wasm32, checked by `just lint`. Tests: `vc_settings/tests/it`, every layer through the library and through the example CLI `examples/setdemo.rs` with real files.
-- 📋 **CFG-2 save-settings**: change one setting in the user file and keep its comments, order and unknown keys, for a settings page and `config set`. The next piece: Scopewright's settings screen needs it.
+- ✅ **CFG-2 save-settings**: [`vc_settings::Edit`](vc_settings/src/edit.rs) changes one setting in the file of one layer through toml_edit, for a settings page and `config set`: `Tool::edit_file` (or `Tool::edit` for stored text), `Edit::set`, `set_text`, `unset`, `save`. Comments, order and unknown keys stay; a change that brings a problem is refused and the text stays; a section emptied by `unset` goes unless a comment is on it. `save` writes a new file that replaces the old one, keeps a link and the permissions, and refuses a file changed since it was read. `Layers::flag_text` takes `--set KEY=VALUE`, and `Layers::flag` reports a key that is no setting as a bad value, never a panic. setdemo has `config set` and `config unset`. Tests: `vc_settings/tests/it/edit.rs`, `cli.rs`, `layers.rs`.
 
 ## USAGE: usage records
 

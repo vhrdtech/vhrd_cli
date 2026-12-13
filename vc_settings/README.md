@@ -27,7 +27,9 @@ mcp.hosts = ["p"]  # project file /work/project/setdemo.toml:3
 - **`MustUnderstand<T>`** is a section for rights, approvals or secrets: used whole or held whole, and the code has to handle both. An unknown key, a bad value or an unreadable system or user file holds it. So does a project file that sets it.
 - **`Secret<T>`** is a value that no output shows.
 - **A settings page** reads `Tool::schema`: types, limits, choices, doc lines and defaults.
+- **Changing a setting:** `Tool::edit_file` opens the file of one layer, `Edit::set`, `set_text` and `unset` change one key, and `Edit::save` writes it back. Comments, order and unknown keys stay. A change that brings a bad value or an unknown key is refused, and so is a save over a file that changed since it was read.
+- **`--set KEY=VALUE`** goes to `Layers::flag_text`, which reads the text as a variable's. A flag for no setting is a bad value.
 
-The crate prints nothing and knows neither clap nor a GUI. On wasm32, where there are no files, `Layers::text` takes the stored text. A file may have 256 KiB.
+The crate prints nothing and knows neither clap nor a GUI. On wasm32, where there are no files, `Layers::text` takes the stored text and `Tool::edit` changes it. A file may have 256 KiB.
 
 The crate docs have a `main` to start from, and [examples/setdemo.rs](examples/setdemo.rs) is a whole CLI. The rules are in the [CLI UX guide, section 10](../docs/ux-guide.md#10-configuration-and-environment). Its items in [FEATURES.md](../FEATURES.md): `CFG-1`, `CFG-2`.

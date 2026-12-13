@@ -303,6 +303,13 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
   - A project file cannot set a must-understand section: the section is held, and the warning points at the user file. Why: the project file comes with the checkout, maybe from somebody else.
   - In `vc_settings`: `Loaded::problems` are the warnings, `Layers::check` is for `TOOL check`, `MustUnderstand<T>` marks the section and `Secret<T>` a value that is never shown.
   - [an internal CLI's CLI-13 to CLI-17]
+- 📘 **A change to a setting keeps the file as the person wrote it.** `TOOL config set KEY VALUE` and a settings page write one key into the file of the layer they name, the user file by default, and keep its comments, its order and the keys this version does not know. `TOOL config unset KEY` takes the key out, so the layers below decide it again. Afterwards the command prints the setting as it is now in use, with its origin.
+  - Why: a tool must not wipe out the comments a person wrote, and a change that does not take effect has to say why.
+  - The value is read as a `TOOL_*` variable is: `true`, `8080` and `["a", "b"]` are what they say. A change that brings a bad value, an unknown key or a must-understand section into a project file is refused with exit 2, and the file stays as it was.
+  - A later layer (the project file, a variable, a flag) that wins over the changed file gets a warning on stderr.
+  - The new file replaces the old one in one step, a link stays a link, and a file that changed since it was read is not overwritten. `--set KEY=VALUE` sets any setting for one run, at the level of the flags.
+  - In `vc_settings`: `Tool::edit_file` (or `Tool::edit` for stored text), then `Edit::set`, `set_text` or `unset`, then `Edit::save`. `Layers::flag_text` takes `--set`.
+  - [`git config`; vhrd_cli CFG-2]
 - 📘 **Device selection follows one order:** the flag, then its environment variable, then the project file, then auto-selection when exactly one device is present. An ambiguous selector is an error that lists the choices.
   - [Portwright design "Device selection"; `ww` `DeviceArgs`]
 
