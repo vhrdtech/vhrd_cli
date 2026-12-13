@@ -1,11 +1,12 @@
 //! The tests of vc_settings: the layers, held sections and the schema through the library (`layers`, `held`,
-//! `schema`), and the example CLI `setdemo` with real files, variables and flags (`cli`).
+//! `schema`, `edit`), and the example CLI `setdemo` with real files, variables and flags (`cli`).
 #[expect(dead_code, reason = "the tests use only its settings")]
 #[path = "../../examples/setdemo.rs"]
 mod setdemo;
 
 #[cfg(unix)]
 mod cli;
+mod edit;
 mod held;
 mod layers;
 mod schema;

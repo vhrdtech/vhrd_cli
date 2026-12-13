@@ -1,7 +1,9 @@
 //! Where the settings files are, and reading one.
 
+use crate::origin::Layer;
 use std::ffi::OsString;
-use std::io::{self, Read as _};
+use std::fs;
+use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
 /// The size a settings file may have; a longer one is refused unread.
@@ -79,6 +81,16 @@ impl Files {
         }
     }
 
+    /// The file of `layer`; `None` where there is none, and for the layers that are no file.
+    pub fn path(&self, layer: Layer) -> Option<&Path> {
+        match layer {
+            Layer::System => self.system.as_deref(),
+            Layer::User => self.user.as_deref(),
+            Layer::Project => self.project.as_deref(),
+            Layer::Default | Layer::Env | Layer::Flags => None,
+        }
+    }
+
     /// `path` in place of the project file that was found, for a `--config FILE` flag. It has to exist.
     #[must_use]
     pub fn with_project(mut self, path: impl Into<PathBuf>) -> Self {
@@ -103,4 +115,39 @@ pub(crate) fn read(path: &Path, must_exist: bool) -> io::Result<Option<String>> 
         )));
     }
     Ok(Some(text))
+}
+
+/// Writes `text` to a new file beside `path` that then takes its place, so a reader sees the old file or the new one.
+/// The new file has the old one's permissions, and a link stays: the file it points at is written.
+pub(crate) fn write(path: &Path, text: &str) -> io::Result<()> {
+    let path = match fs::canonicalize(path) {
+        Ok(target) => target,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => path.to_owned(),
+        Err(e) => return Err(e),
+    };
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(io::Error::other("is no file"));
+    };
+    fs::create_dir_all(dir)?;
+    let new = dir.join(format!(
+        ".{}.{}.new",
+        name.to_string_lossy(),
+        std::process::id()
+    ));
+    let written = (|| {
+        let mut file = fs::File::create(&new)?;
+        match fs::metadata(&path) {
+            Ok(old) => file.set_permissions(old.permissions())?,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        fs::rename(&new, &path)
+    })();
+    if written.is_err() {
+        // the error that counts is the one above
+        fs::remove_file(&new).ok();
+    }
+    written
 }

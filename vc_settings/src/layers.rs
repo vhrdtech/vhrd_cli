@@ -506,7 +506,7 @@ pub(crate) fn lines_of(text: &str) -> BTreeMap<KeyPath, usize> {
 }
 
 /// The line, from 1, of the byte at `offset`.
-fn line_at(text: &str, offset: usize) -> usize {
+pub(crate) fn line_at(text: &str, offset: usize) -> usize {
     let before = text.as_bytes().get(..offset).unwrap_or(text.as_bytes());
     1 + before.iter().filter(|b| **b == b'\n').count()
 }

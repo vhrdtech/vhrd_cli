@@ -67,6 +67,7 @@
 //! }
 //! ```
 
+mod edit;
 mod files;
 mod key;
 mod layers;
@@ -77,6 +78,7 @@ mod resolve;
 mod schema;
 mod tool;
 
+pub use edit::{Edit, SaveError};
 pub use files::{FILE_BYTES_MAX, Files};
 pub use layers::Layers;
 pub use loaded::{Entry, Loaded, Part, Shown, show, show_json};

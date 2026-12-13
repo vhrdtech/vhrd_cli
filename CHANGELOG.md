@@ -6,6 +6,7 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ### Added
 
+- `vc_settings::Edit`: change or unset one setting in a file, keeping its comments, order and unknown keys (CFG-2).
 - `vc_settings::Layers::flag_text`: a `--set KEY=VALUE` flag, its text read as a variable's, into maps too (CFG-2).
 
 ### Changed
