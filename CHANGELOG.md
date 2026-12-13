@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-13
+
 ### Added
 
 - `vc_secret_file`: DPAPI sealing in the user's scope, file owners and owner-only access for secret files on Windows (SECRET-1).
