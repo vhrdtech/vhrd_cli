@@ -49,6 +49,8 @@ A Cargo workspace from the start, edition 2024, one shared version (`[workspace.
 - `just install`: build with the deploy profile (release, incremental). The crates are libraries, so nothing goes on PATH yet; when a binary comes (`vc_template`), `install` puts it on PATH exactly once: through our internal installer when it's available, otherwise `cargo install --locked --path CRATE`, never both.
 - `just deploy`: refuse on local changes, `git pull --ff-only`, then `just install`.
 
+`just jobs=N RECIPE` caps the build jobs and test threads of that run at N.
+
 Tools: [cargo-nextest](https://nexte.st/), [cargo-machete](https://github.com/bnjbvr/cargo-machete), and `tpm` for `just test --changed` (without it the full run).
 
 ## Dependencies
