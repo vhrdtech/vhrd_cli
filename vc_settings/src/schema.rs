@@ -6,6 +6,9 @@ use crate::mark::{MUST_UNDERSTAND, SECRET};
 use serde_json::{Map, Value as Json};
 use toml::{Table, Value};
 
+/// Known keys named beside an unknown one; a longer list helps nobody find a typo.
+const KNOWN_KEYS_MAX: usize = 12;
+
 /// References followed in a row before the schema is taken as open; a real one needs one or two.
 const REFS_MAX: usize = 16;
 
@@ -138,6 +141,15 @@ impl<'s> Node<'s> {
         keys.into_iter()
             .flatten()
             .map(move |(k, s)| (k.as_str(), n.with(s)))
+    }
+
+    /// The named keys of this section, said beside a key it does not have: `known here: a, b`. `None` when there
+    /// are none, or too many to help.
+    pub(crate) fn known_here(self) -> Option<String> {
+        let known: Vec<&str> = self.keys().map(|(k, _)| k).collect();
+        (1..=KNOWN_KEYS_MAX)
+            .contains(&known.len())
+            .then(|| format!("known here: {}", known.join(", ")))
     }
 
     /// The schema of `key` in `table`, a table at this place; `None` for a key this version does not know.

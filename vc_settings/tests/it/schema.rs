@@ -105,9 +105,18 @@ fn a_clash_is_solved_by_naming_a_variable() {
 }
 
 #[test]
-#[should_panic(expected = "setdemo has no setting `mcp.prot`")]
 fn a_flag_for_no_setting_is_refused_also_when_it_is_not_given() {
-    let _layers = tool().layers().flag("mcp.prot", "--port", None::<u16>);
+    // a key mistyped in the code stops every load, so that any test finds it
+    let tool = tool();
+    let refused = tool
+        .layers()
+        .flag("mcp.prot", "--port", None::<u16>)
+        .load()
+        .unwrap_err();
+    assert_eq!(
+        refused.to_string(),
+        "--port: `mcp.prot`: there is no such setting; known here: enabled, port, hosts, certificate, token"
+    );
 }
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

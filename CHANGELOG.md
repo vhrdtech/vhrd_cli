@@ -4,6 +4,14 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `vc_settings::Layers::flag_text`: a `--set KEY=VALUE` flag, its text read as a variable's, into maps too (CFG-2).
+
+### Changed
+
+- `vc_settings::Layers::flag` reports a key that is no setting as a bad value instead of panicking (CFG-2).
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

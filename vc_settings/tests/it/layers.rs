@@ -215,6 +215,56 @@ fn check_finds_a_bad_value_that_a_later_layer_replaces() {
 }
 
 #[test]
+fn a_set_flag_is_read_as_a_variable_and_may_go_into_a_map() {
+    let tool = tool();
+    let loaded = tool
+        .layers()
+        .flag_text("mcp.port", "--set", "9000")
+        .flag_text("mcp.hosts", "--set", "[\"a\", \"b\"]")
+        .flag_text("agents.bob.model", "--set", "m")
+        // a later flag wins over an earlier one
+        .flag_text("mcp.port", "--set", "9001")
+        .load()
+        .unwrap();
+    assert_eq!(loaded.settings.mcp.port, 9001);
+    assert_eq!(loaded.settings.mcp.hosts, ["a", "b"]);
+    assert_eq!(loaded.settings.agents["bob"].model, "m");
+    assert_eq!(
+        shown(&loaded, "mcp.port"),
+        "mcp.port = 9001  # flag --set\n"
+    );
+}
+
+#[test]
+fn a_flag_for_no_setting_is_a_bad_value_not_a_panic() {
+    let tool = tool();
+    let refused = tool
+        .layers()
+        .flag_text("mcp.prt", "--set", "1")
+        .flag("nosuch", "--nosuch", Some(1))
+        .flag_text("a..b", "--set", "1")
+        .flag_text("agents.bob.colour", "--set", "red")
+        .load()
+        .unwrap_err();
+    assert_eq!(
+        lines(&refused.problems),
+        [
+            "--set: `mcp.prt`: there is no such setting; known here: enabled, port, hosts, certificate, token",
+            "--nosuch: `nosuch`: there is no such setting; known here: log, mcp, agents, approvals",
+            "--set: `\"a..b\"`: is no key: unquoted keys cannot be empty, expected letters, numbers, `-`, `_`",
+            "--set: `agents.bob.colour`: there is no such setting; known here: model, sessions_max",
+        ]
+    );
+    // a must-understand section is held rather than used without what the flag meant for it
+    let loaded = tool
+        .layers()
+        .text(Layer::User, "/u", "[approvals]\ntools = [\"read\"]")
+        .flag_text("approvals.toolz", "--set", "[\"write\"]")
+        .resolve();
+    assert!(loaded.settings.approvals.get().is_err());
+}
+
+#[test]
 fn an_entry_without_a_required_key_is_left_out_whole() {
     let tool = tool();
     let loaded = tool

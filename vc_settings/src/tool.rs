@@ -219,6 +219,24 @@ impl<T: Settings> Tool<T> {
         &self.env
     }
 
+    /// The schema of the setting or section at `path`, or why there is none. `table` picks the alternative of an enum
+    /// with data on the way. A path may go into a map: `agents.bob.model`.
+    pub(crate) fn find(&self, path: &KeyPath, table: &Table) -> Result<Node<'_>, String> {
+        let along = self.root().along(path, table);
+        match along.last() {
+            Some((_, node)) if along.len() == path.0.len() => Ok(*node),
+            last => {
+                let at = last.map_or_else(|| self.root(), |(_, node)| *node);
+                let mut why = "there is no such setting".to_owned();
+                if let Some(known) = at.known_here() {
+                    why.push_str("; ");
+                    why.push_str(&known);
+                }
+                Err(why)
+            }
+        }
+    }
+
     /// The path of the setting `key`.
     ///
     /// # Panics

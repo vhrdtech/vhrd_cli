@@ -16,9 +16,6 @@ use std::path::Path;
 use toml::de::{DeTable, DeValue};
 use toml::{Table, Value};
 
-/// Known keys named beside an unknown one; a longer list helps nobody find a typo.
-const KNOWN_KEYS_MAX: usize = 12;
-
 /// The layers of one load, from [`Tool::layers`]. The order of the calls does not matter: the [`Layer`] decides
 /// which value wins.
 ///
@@ -203,23 +200,53 @@ impl<'t, T: Settings> Layers<'t, T> {
     /// The setting `key` from the command line, `None` when `flag` was not given.
     ///
     /// Only what the person typed belongs here: with clap that is an `Option` field without a default value, and
-    /// `given.then_some(true)` for a switch.
-    ///
-    /// # Panics
-    ///
-    /// When there is no setting `key`.
+    /// `given.then_some(true)` for a switch. A `key` that is no setting is a bad value of `flag`, also when the flag
+    /// was not given: a key mistyped in the code stops every load, so that any test finds it.
     #[must_use]
     pub fn flag(mut self, key: &str, flag: &str, value: Option<impl Serialize>) -> Self {
-        let path = self.tool.path(key);
+        let path = match self.setting(key) {
+            Ok((path, _)) => path,
+            Err((path, why)) => {
+                self.bad_value(&path, Layer::Flags, flag, why);
+                return self;
+            }
+        };
         let Some(value) = value else { return self };
         match Value::try_from(value) {
-            Ok(value) => {
-                let mut table = Table::new();
-                path.set(&mut table, value);
-                let source = Source::Named(vec![(path, flag.to_owned())]);
-                self.give(Layer::Flags, table, source);
-            }
+            Ok(value) => self.give_flag(path, flag, value),
             Err(e) => self.bad_value(&path, Layer::Flags, flag, e.to_string()),
+        }
+        self
+    }
+
+    /// The setting `key` from the command line as text, for `--set KEY=VALUE`: the text is read as an environment
+    /// variable's is, so `true`, `8080` and `["a", "b"]` are what they say. `key` may go into a map:
+    /// `agents.bob.model`. A `key` that is no setting is a bad value of `flag`.
+    ///
+    /// ```
+    /// # use schemars::JsonSchema;
+    /// # use serde::{Deserialize, Serialize};
+    /// use vc_settings::Tool;
+    ///
+    /// #[derive(Default, Serialize, Deserialize, JsonSchema)]
+    /// struct Demo {
+    ///     /// The port to listen on
+    ///     port: u16,
+    /// }
+    ///
+    /// let tool = Tool::<Demo>::new("demo", "0.2.0");
+    /// let loaded = tool.layers().flag_text("port", "--set", "9000").load()?;
+    /// assert_eq!(loaded.settings.port, 9000);
+    /// let refused = tool.layers().flag_text("prt", "--set", "1").load().err();
+    /// let problem = refused.map(|r| r.to_string()).unwrap_or_default();
+    /// assert_eq!(problem, "--set: `prt`: there is no such setting; known here: port");
+    /// # Ok::<(), vc_settings::Refused>(())
+    /// ```
+    #[must_use]
+    pub fn flag_text(mut self, key: &str, flag: &str, text: &str) -> Self {
+        match self.setting(key) {
+            Ok((path, node)) => self.give_flag(path, flag, node.read_text(text)),
+            Err((path, why)) => self.bad_value(&path, Layer::Flags, flag, why),
         }
         self
     }
@@ -269,6 +296,22 @@ impl<'t, T: Settings> Layers<'t, T> {
             }
         }
         problems
+    }
+
+    /// The path and schema of the setting `key`, or the path as typed and why it is none.
+    fn setting(&self, key: &str) -> Result<(KeyPath, Node<'t>), (KeyPath, String)> {
+        let path = KeyPath::parse(key).map_err(|why| (KeyPath(vec![key.to_owned()]), why))?;
+        match self.tool.find(&path, &Table::new()) {
+            Ok(node) => Ok((path, node)),
+            Err(why) => Err((path, why)),
+        }
+    }
+
+    fn give_flag(&mut self, path: KeyPath, flag: &str, value: Value) {
+        let mut table = Table::new();
+        path.set(&mut table, value);
+        let source = Source::Named(vec![(path, flag.to_owned())]);
+        self.give(Layer::Flags, table, source);
     }
 
     fn give(&mut self, layer: Layer, table: Table, source: Source) {
@@ -410,10 +453,9 @@ impl Sift<'_> {
     fn unknown(&mut self, path: &KeyPath, node: Node<'_>) {
         let (name, version) = self.tool;
         let mut why = format!("(not known to {name} {version}: a typo, or written for a newer one");
-        let known: Vec<&str> = node.keys().map(|(k, _)| k).collect();
-        if (1..=KNOWN_KEYS_MAX).contains(&known.len()) {
-            why.push_str("; known here: ");
-            why.push_str(&known.join(", "));
+        if let Some(known) = node.known_here() {
+            why.push_str("; ");
+            why.push_str(&known);
         }
         why.push(')');
         self.problems.push(Problem {
@@ -426,7 +468,7 @@ impl Sift<'_> {
 }
 
 /// The line of every key and list item in `text`.
-fn lines_of(text: &str) -> BTreeMap<KeyPath, usize> {
+pub(crate) fn lines_of(text: &str) -> BTreeMap<KeyPath, usize> {
     fn walk(value: &DeValue<'_>, at: &KeyPath, line: &impl Fn(usize) -> usize, out: &mut Lines) {
         match value {
             DeValue::Table(table) => walk_table(table, at, line, out),

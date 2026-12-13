@@ -44,6 +44,11 @@ toml = { version = "1.2", default-features = false, features = [
   "serde",
   "std",
 ] }
+# parse and display: a settings file is changed in place, its comments and order kept
+toml_edit = { version = "0.25", default-features = false, features = [
+  "display",
+  "parse",
+] }
 unicode-width = { version = "0.2", default-features = false }
 windows-sys = { version = "0.61", default-features = false }
 zeroize = { version = "1.8", default-features = false, features = ["alloc"] }

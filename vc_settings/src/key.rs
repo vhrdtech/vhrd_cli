@@ -8,6 +8,12 @@ use toml::{Table, Value};
 pub(crate) struct KeyPath(pub(crate) Vec<String>);
 
 impl KeyPath {
+    /// `key` as it is written in a file: `agents."a b".limit`.
+    pub(crate) fn parse(key: &str) -> Result<Self, String> {
+        let keys = toml_edit::Key::parse(key).map_err(|e| format!("is no key: {}", e.message()))?;
+        Ok(Self(keys.iter().map(|k| k.get().to_owned()).collect()))
+    }
+
     pub(crate) fn child(&self, key: &str) -> Self {
         let mut keys = self.0.clone();
         keys.push(key.to_owned());
@@ -157,6 +163,18 @@ mod tests {
             assert!(!line.contains(['\n', '\u{1b}', '\u{202e}']), "{line:?}");
             assert_eq!(line.parse::<Table>().unwrap().get(k), Some(v), "{line}");
         }
+    }
+
+    #[test]
+    fn a_key_parses_as_it_is_written() {
+        let parsed = KeyPath::parse("agents.\"a.b\" . limit").unwrap();
+        assert_eq!(parsed, path(&["agents", "a.b", "limit"]));
+        assert_eq!(parsed.dotted(), "agents.\"a.b\".limit");
+        assert!(
+            KeyPath::parse("a..b")
+                .unwrap_err()
+                .starts_with("is no key: ")
+        );
     }
 
     #[test]
