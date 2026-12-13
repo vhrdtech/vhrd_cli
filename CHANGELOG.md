@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - `vc_settings`: typed settings from defaults, files, `TOOL_*` variables and flags, with the origin of every value (CFG-1).
