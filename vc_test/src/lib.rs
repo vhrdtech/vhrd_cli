@@ -12,15 +12,21 @@ mod choices;
 
 pub use choices::missing_choices_listed;
 
+#[cfg(unix)]
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
+#[cfg(unix)]
+use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(unix)]
 use std::sync::{Arc, Mutex};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 /// How long [`Pty::wait`] waits before it fails with the output so far. It only turns a hang into a failure; it
 /// decides no outcome.
+#[cfg(unix)]
 const WAIT_MAX: Duration = Duration::from_secs(60);
 
 /// An example binary that cargo builds with the tests: `<target>/<profile>/examples/<name>-<hash>` or `<name>` (the
@@ -96,13 +102,17 @@ impl Scratch {
         Self(dir)
     }
 
-    /// The scratch directory with `bin` in its `bin/` under its own `name`, as the shells call it.
+    /// The scratch directory with `bin` in its `bin/` under its own `name`, as the shells call it: a link on Unix, a
+    /// copy named `name.exe` on Windows, where a link needs a privilege.
     ///
     /// # Panics
     ///
-    /// When the link cannot be made.
+    /// When the link or copy cannot be made.
     pub fn with_bin(self, name: &str, bin: &Path) -> Self {
+        #[cfg(unix)]
         std::os::unix::fs::symlink(bin, self.0.join("bin").join(name)).expect("bin link");
+        #[cfg(windows)]
+        std::fs::copy(bin, self.0.join("bin").join(format!("{name}.exe"))).expect("bin copy");
         self
     }
 
@@ -119,6 +129,13 @@ impl Drop for Scratch {
     }
 }
 
+/// PATH with `first` in front, joined by the OS's separator.
+fn path_with(first: &Path) -> std::ffi::OsString {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::iter::once(first.to_path_buf()).chain(std::env::split_paths(&path));
+    std::env::join_paths(dirs).expect("no PATH entry holds the separator")
+}
+
 /// A command with nothing of the test's environment (no `CARGO_*`), only a scratch home, a terminal type, a UTF-8
 /// locale and PATH with the scratch `bin/` first.
 pub fn clean(bin: &Path, dir: &Scratch) -> Command {
@@ -128,18 +145,13 @@ pub fn clean(bin: &Path, dir: &Scratch) -> Command {
         .env("HOME", dir.home())
         .env("TERM", "xterm")
         .env("LANG", "C.UTF-8")
-        .env(
-            "PATH",
-            format!(
-                "{}:{}",
-                dir.0.join("bin").display(),
-                std::env::var("PATH").unwrap_or_default()
-            ),
-        );
+        .env("PATH", path_with(&dir.0.join("bin")));
     c
 }
 
-/// `c` started in a session of its own, without a controlling terminal: `/dev/tty` cannot be opened in it.
+/// `c` started in a session of its own, without a controlling terminal: `/dev/tty` cannot be opened in it. Unix only:
+/// Windows has no controlling terminal to leave.
+#[cfg(unix)]
 pub fn without_terminal(c: &mut Command) -> &mut Command {
     // SAFETY: only a raw syscall between fork and exec
     unsafe {
@@ -186,7 +198,9 @@ pub fn shell(name: &str) -> Option<PathBuf> {
 }
 
 /// A shell in a pty of its own, 120 x 30, as a terminal emulator runs it. The pty answers a terminal's questions:
-/// what it is (`ESC[c`, as a VT220) and where the cursor is (`ESC[6n`, on the fifth line).
+/// what it is (`ESC[c`, as a VT220) and where the cursor is (`ESC[6n`, on the fifth line). Unix only: the shells
+/// under test run in a Unix pty.
+#[cfg(unix)]
 pub struct Pty {
     master: std::fs::File,
     child: Child,
@@ -194,6 +208,7 @@ pub struct Pty {
     seen: usize,
 }
 
+#[cfg(unix)]
 impl Pty {
     /// `bin` with `args` in a new pty, with [`clean`]'s environment and `env` on top.
     ///
@@ -341,6 +356,7 @@ impl Pty {
     }
 }
 
+#[cfg(unix)]
 impl Drop for Pty {
     fn drop(&mut self) {
         // the shell may have exited by itself already

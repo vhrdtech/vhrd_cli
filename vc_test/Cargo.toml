@@ -10,4 +10,7 @@ version.workspace = true
 
 [dependencies]
 clap = { workspace = true, features = ["error-context"] }
+
+# The shells under test run in a Unix pty
+[target.'cfg(unix)'.dependencies]
 rustix = { workspace = true, features = ["process", "pty", "std", "termios"] }

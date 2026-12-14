@@ -4,6 +4,10 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- `vc_test` builds for Windows: its pty shells are Unix-only, a scratch `bin/` holds a copy there (UI-3).
+
 ## [0.3.0] - 2026-12-13
 
 ### Added
