@@ -1,0 +1,19 @@
+[package]
+name = "vc_prompt"
+description = "What a CLI asks a person for: a yellow frame that says what and why, masked passwords, a yes or no question, and tries that end"
+keywords = ["cli", "prompt", "password", "confirm", "terminal"]
+categories = ["command-line-interface"]
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
+rpassword.workspace = true
+terminal_size.workspace = true
+vc_ui.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+vc_test.workspace = true

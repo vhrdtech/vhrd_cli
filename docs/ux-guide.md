@@ -274,6 +274,11 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
   - Why: scripts, bots and agents have no keyboard.
   - Example: adding a task without a release asks at a terminal (Enter = brewing); without one it prints one stderr hint and goes on (TASK-8).
   - [clig "Interactivity"; heroku "Prompting"; an internal CLI's TASK-8]
+- 📘 **A yellow frame marks where the person must act.** It says what is asked and why, and shows the facts to check: the version, the file, the hash. The rest of the run is normal text. The frame wraps to the terminal and stays in the scrollback (`vc_prompt::Frame`).
+  - Why: a prompt at the end of a long build is missed, and a password typed without knowing what for is a bad habit.
+  - Example: `╭─ Your turn: the password of the signing key ─╮`, below it the release and its SHA-256.
+- 📘 **A password shows one `*` per typed character.** Backspace takes one back, and Ctrl-C ends the program with the echo back on. A wrong password says so and is asked again, three times at most (`vc_prompt::password`). A password never comes from a flag or an environment variable.
+  - Why: without a sign of life a person cannot tell whether the keys arrive; other users can read a command line.
 - 💡 **Confirm by the size of the danger.** A small local change needs no prompt. A bigger or remote change, or a bulk change that can't be undone, asks `[y/N]` and offers a dry run. A severe one (wiping a server, a prod database) makes the person type the name of the thing, or pass `--confirm NAME` in a script.
   - Example: `pw header vbus on --allow-voltage 20V` warns and asks above 5.5 V (CLI-16).
   - [clig "Confirm before doing anything dangerous"; Portwright design]

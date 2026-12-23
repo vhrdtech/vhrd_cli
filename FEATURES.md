@@ -27,6 +27,9 @@ This file is the single source of truth for what vhrd_cli does, what is broken a
 - `vc_picker`: the fuzzy picker below the prompt, on Tab and on a key (PICK-1).
 - `vc_secret_file`: secret files on Windows: DPAPI sealing, owners, owner-only access (SECRET-1).
 - `vc_settings`: settings in layers with the origin of every value (CFG-1), and one setting changed in a file (CFG-2).
+- `vc_steps`: the steps of a long run (STEPS-1).
+- `vc_prompt`: frames, passwords and questions at the terminal (PROMPT-1).
+- `vc_release_key`: a minisign key from a KeePassXC database (KEY-1).
 - `repo_checks` (not published): the repo-wide tests.
 - `vc_test` (not published): the test harness the crates' tests share.
 
@@ -70,7 +73,15 @@ The other `vc_*` crates are planned under their areas below.
 
 ## STEPS: long runs
 
-- 📋 **STEPS-1 vc-steps**: `vc_steps`, steps with headers, timings and progress bars (indicatif), tables measured on visible text, and the deploy summary (guide section 8). v0.2.
+- 🚧 **STEPS-1 vc-steps**: [`vc_steps`](vc_steps/src/lib.rs), on indicatif (guide section 8). Done: `Step`, a spinner with the elapsed time, then one line with a mark, the result and the duration; `start_with_output` for a program that prints itself; a step dropped by `?` leaves a failed line; one line per step without a terminal. Tests: `tests/it` drives `stepdemo` in a pipe and a pty. Missing: headers per step and node, progress bars, tables measured on visible text, the deploy summary.
+
+## PROMPT: asking a person
+
+- ✅ **PROMPT-1 vc-prompt**: [`vc_prompt`](vc_prompt/src/lib.rs), what only a person can give (guide section 9): `Frame`, a yellow box wrapped to 30 to 100 columns (`frame.rs`); `Person` with `Terminal`, which refuses without a terminal, and `Script` for tests; `password`, a `*` per character and three tries; `confirm`, no by default (`person.rs`). Tests: `tests/it` types into `promptdemo` in a pty: stars, backspace, Ctrl-C with the echo back on, `NO_COLOR`.
+
+## KEY: release signing keys
+
+- ✅ **KEY-1 vc-release-key**: [`vc_release_key`](vc_release_key/src/lib.rs), a minisign secret key that never is a file: `Attachment` reads it through `keepassxc-cli`, the password on its stdin (`attachment.rs`); `KeyText` opens it, also from a file or a pipe (`key.rs`); `KeyError` names what is missing. A tool run unoptimised sets `opt-level = 3` for scrypt in its own dev profile. Tests: `tests/it` with a stand-in for `keepassxc-cli` and a throw-away key; the arguments and messages are those of KeePassXC 2.8.0.
 
 ## TPL: the example CLI
 

@@ -1,0 +1,19 @@
+[package]
+name = "vc_release_key"
+description = "A minisign release key from a KeePassXC database, opened at the terminal without the key touching a disk"
+keywords = ["cli", "minisign", "keepassxc", "signing", "release"]
+categories = ["command-line-interface"]
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
+minisign.workspace = true
+vc_prompt.workspace = true
+vc_steps.workspace = true
+
+[dev-dependencies]
+vc_test.workspace = true
+vc_ui.workspace = true

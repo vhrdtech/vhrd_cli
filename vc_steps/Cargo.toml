@@ -1,0 +1,17 @@
+[package]
+name = "vc_steps"
+description = "Steps of a long run for Rust CLIs: a spinner with the elapsed time, then one line with a mark, the result and the duration"
+keywords = ["cli", "progress", "spinner", "steps", "terminal"]
+categories = ["command-line-interface"]
+authors.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+version.workspace = true
+
+[dependencies]
+indicatif.workspace = true
+vc_ui.workspace = true
+
+[dev-dependencies]
+vc_test.workspace = true

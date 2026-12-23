@@ -4,6 +4,14 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `vc_steps`: the steps of a long run, a spinner, then a line with result and duration (STEPS-1).
+- `vc_prompt`: yellow frames, passwords shown as `*`, three tries, and yes or no questions with no as default (PROMPT-1).
+- `vc_release_key`: a minisign key read from a KeePassXC attachment and opened at the terminal (KEY-1).
+- The CLI UX guide's section 9 asks for a frame where a person must act and a `*` per typed character (PROMPT-1).
+- `vc_test::Pty::wait_echo_off` waits until a program reads a password (PROMPT-1).
+
 ## [0.3.1] - 2026-12-14
 
 ### Fixed

@@ -345,6 +345,25 @@ impl Pty {
         }
     }
 
+    /// Returns once the program has turned the echo off, as it does to read a password: what is typed before that shows.
+    ///
+    /// # Panics
+    ///
+    /// When the echo is still on after a minute.
+    pub fn wait_echo_off(&self) {
+        use rustix::termios::{LocalModes, tcgetattr};
+        let t0 = Instant::now();
+        // the master has the modes of the slave
+        while tcgetattr(&self.master)
+            .expect("the terminal's modes")
+            .local_modes
+            .contains(LocalModes::ECHO)
+        {
+            assert!(t0.elapsed() < WAIT_MAX, "the echo stays on");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
     /// The line buffer by the key bound to print it (`^X`), then the line is cleared (`^U`). Returns the line and
     /// what the terminal showed before it.
     pub fn line(&mut self) -> (String, String) {

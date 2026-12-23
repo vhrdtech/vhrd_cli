@@ -12,8 +12,11 @@ members = [
   "vc_build",
   "vc_complete",
   "vc_picker",
+  "vc_prompt",
+  "vc_release_key",
   "vc_secret_file",
   "vc_settings",
+  "vc_steps",
   "vc_test",
   "vc_ui",
   "vc_usage",
@@ -25,9 +28,14 @@ anstyle = { version = "1.0", default-features = false, features = ["std"] }
 clap = { version = "4.6", default-features = false, features = ["std"] }
 clap_complete = { version = "4.6", default-features = false, features = ["unstable-dynamic"] }
 crossterm = { version = "0.29", default-features = false }
+indicatif = { version = "0.18", default-features = false, features = [
+  "unicode-width",
+] }
 libc = { version = "0.2", default-features = false }
+minisign = { version = "0.11", default-features = false }
 nucleo-matcher = { version = "0.3", default-features = false }
 ratatui = { version = "0.30", default-features = false }
+rpassword = { version = "7.5", default-features = false }
 rustix = { version = "1.1", default-features = false }
 # preserve_order: a schema lists the settings in the order of their struct
 schemars = { version = "1.2", default-features = false, features = [
@@ -37,6 +45,7 @@ schemars = { version = "1.2", default-features = false, features = [
 serde = { version = "1.0", default-features = false, features = ["std"] }
 serde_json = { version = "1.0", default-features = false, features = ["std"] }
 serde_path_to_error = { version = "0.1", default-features = false }
+terminal_size = { version = "0.4", default-features = false }
 toml = { version = "1.2", default-features = false, features = [
   "display",
   "parse",
@@ -56,6 +65,8 @@ zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
 # the crates of this workspace that use each other
 vc_build = { path = "vc_build" }
 vc_complete = { path = "vc_complete" }
+vc_prompt = { path = "vc_prompt" }
+vc_steps = { path = "vc_steps" }
 vc_test = { path = "vc_test" }
 vc_ui = { path = "vc_ui" }
 
