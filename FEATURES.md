@@ -77,7 +77,7 @@ The other `vc_*` crates are planned under their areas below.
 
 ## PROMPT: asking a person
 
-- ✅ **PROMPT-1 vc-prompt**: [`vc_prompt`](vc_prompt/src/lib.rs), what only a person can give (guide section 9): `Frame`, a yellow box wrapped to 30 to 100 columns (`frame.rs`); `Person` with `Terminal`, which refuses without a terminal, and `Script` for tests; `password`, a `*` per character and three tries; `confirm`, no by default (`person.rs`). Tests: `tests/it` types into `promptdemo` in a pty: stars, backspace, Ctrl-C with the echo back on, `NO_COLOR`.
+- ✅ **PROMPT-1 vc-prompt**: [`vc_prompt`](vc_prompt/src/lib.rs), what only a person can give (guide section 9): `Frame`, a yellow box wrapped to 30 to 100 columns (`frame.rs`); `Person` with `Terminal`, which reads the controlling terminal and never stdin, and refuses without one, and `Script` for tests; `password`, a `*` per character and three tries; `confirm`, no by default (`person.rs`). Tests: `tests/it` types into `promptdemo` in a pty: stars, backspace, Ctrl-C with the echo back on, `NO_COLOR`, a pipe on stdin that answers nothing, no controlling terminal.
 
 ## KEY: release signing keys
 

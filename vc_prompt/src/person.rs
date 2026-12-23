@@ -2,7 +2,8 @@
 
 use std::collections::VecDeque;
 use std::fmt;
-use std::io::{self, BufRead as _, IsTerminal as _, Read as _, Write as _};
+use std::fs::File;
+use std::io::{self, BufRead as _, BufReader, IsTerminal as _, Read as _, Write as _};
 
 use vc_ui::{BUSY, Paint};
 use zeroize::Zeroizing;
@@ -14,6 +15,12 @@ pub const PASSWORD_TRIES_MAX: u32 = 3;
 
 /// More than anyone types to a yes or no question.
 const ANSWER_LEN_MAX_BYTES: u64 = 1024;
+
+/// The terminal a program was started at, wherever its stdin comes from.
+#[cfg(not(windows))]
+const TERMINAL_PATH: &str = "/dev/tty";
+#[cfg(windows)]
+const TERMINAL_PATH: &str = "CONIN$";
 
 /// Who is asked: [`Terminal`] in a program, [`Script`] in its tests.
 pub trait Person {
@@ -38,21 +45,26 @@ pub trait Person {
     fn answer(&mut self, question: &str) -> Result<String, PromptError>;
 }
 
-/// The person at the terminal.
+/// The person at the terminal the program was started at.
+///
+/// Everything typed is read from that terminal (`/dev/tty`, on Windows `CONIN$`), never from stdin. So stdin may be a
+/// pipe that carries data, and a `yes |` in front of the program answers nothing.
 #[derive(Debug)]
-pub struct Terminal(());
+pub struct Terminal {
+    input: File,
+}
 
 impl Terminal {
-    /// The terminal of this program, checked before anything is asked.
+    /// The terminal of this program, opened before anything is asked.
     ///
     /// # Errors
     ///
-    /// [`PromptError::NoTerminal`] when stdin or stderr is none: a password or a yes from a pipe is not a person's.
+    /// [`PromptError::NoTerminal`] when the program has none, as in a service or a CI job, or when stderr is
+    /// redirected: the person would not see what is asked.
     pub fn new() -> Result<Self, PromptError> {
-        if io::stdin().is_terminal() && io::stderr().is_terminal() {
-            Ok(Self(()))
-        } else {
-            Err(PromptError::NoTerminal)
+        match File::open(TERMINAL_PATH) {
+            Ok(input) if input.is_terminal() && io::stderr().is_terminal() => Ok(Self { input }),
+            _ => Err(PromptError::NoTerminal),
         }
     }
 
@@ -88,13 +100,13 @@ impl Person for Terminal {
 
     fn answer(&mut self, question: &str) -> Result<String, PromptError> {
         Self::prompt(&format!("{question} [y/N] "))?;
-        let mut answer = String::new();
-        io::stdin()
-            .lock()
+        // a terminal gives one line per read, so the buffer takes nothing of the next answer
+        let mut answer = Vec::new();
+        BufReader::new(&self.input)
             .take(ANSWER_LEN_MAX_BYTES)
-            .read_line(&mut answer)
+            .read_until(b'\n', &mut answer)
             .map_err(PromptError::Io)?;
-        Ok(answer)
+        Ok(String::from_utf8_lossy(&answer).into_owned())
     }
 }
 
@@ -202,7 +214,7 @@ pub fn password<T, E: From<PromptError>>(
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum PromptError {
-    /// Stdin or stderr is not a terminal.
+    /// The program has no terminal, or its stderr is redirected.
     NoTerminal,
     /// The terminal could not be read or written, or was closed.
     Io(io::Error),
@@ -217,7 +229,7 @@ impl fmt::Display for PromptError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NoTerminal => f.write_str(
-                "no terminal: a person has to type here, so run this in a terminal, without a pipe or redirection",
+                "no terminal: a person has to type here, so run this in a terminal, with stderr shown there",
             ),
             Self::Io(_) => f.write_str("nothing was typed at the terminal"),
             Self::WrongPassword { prompt } => {

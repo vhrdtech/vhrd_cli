@@ -270,7 +270,7 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
 
 ## 9. Prompts, confirmation and dry runs
 
-- 💡 **Prompt only when stdin is a terminal, and never require a prompt.** Every answer can also be given as a flag. Without a terminal the tool stops with a line naming the flag.
+- 💡 **Prompt only at a terminal, and never require a prompt.** The answer is read from the terminal itself (`/dev/tty`), so a pipe on stdin may carry data and never answers. Every answer can also be given as a flag. Without a terminal the tool stops with a line naming the flag.
   - Why: scripts, bots and agents have no keyboard.
   - Example: adding a task without a release asks at a terminal (Enter = brewing); without one it prints one stderr hint and goes on (TASK-8).
   - [clig "Interactivity"; heroku "Prompting"; an internal CLI's TASK-8]

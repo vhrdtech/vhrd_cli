@@ -4,6 +4,10 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Changed
+
+- `vc_prompt::Terminal` reads the terminal, never stdin: a pipe may carry data, and `yes |` answers nothing (PROMPT-1).
+
 ## [0.3.2] - 2026-12-23
 
 ### Added

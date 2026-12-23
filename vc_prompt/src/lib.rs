@@ -4,6 +4,9 @@
 //!
 //! Everything goes to stderr as plain lines that stay in the scrollback. Colour follows [`vc_ui::Paint::stderr`].
 //!
+//! Typed answers come from the terminal the program was started at, never from stdin: a pipe on stdin may carry data,
+//! and nothing in it counts as a person's answer.
+//!
 //! Code that asks takes a [`Person`]: [`Terminal`] in the program, [`Script`] in its tests.
 //!
 //! ```

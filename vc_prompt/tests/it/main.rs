@@ -5,7 +5,7 @@ use std::process::Stdio;
 use vc_test::{Scratch, clean, example};
 
 #[test]
-fn a_pipe_is_refused() {
+fn a_redirected_stderr_is_refused() {
     let dir = Scratch::new("prompt-pipe");
     let out = clean(&example("promptdemo"), &dir)
         .stdin(Stdio::null())
@@ -24,14 +24,19 @@ fn a_pipe_is_refused() {
 mod terminal {
     use std::path::Path;
 
-    use vc_test::{Pty, Scratch, example};
+    use vc_test::{Pty, Scratch, example, which};
 
     /// `promptdemo` under a shell that then says how it ended and how the terminal is set.
     fn start(dir: &Scratch, env: &[(&str, &str)]) -> Pty {
-        let script = "\"$0\"; echo \"code $?\"; stty -a; echo end";
+        start_as(dir, "\"$0\"", env)
+    }
+
+    /// As [`start`], with `command` as the shell line that runs `promptdemo`, which is its `$0`.
+    fn start_as(dir: &Scratch, command: &str, env: &[(&str, &str)]) -> Pty {
+        let script = format!("{command}; echo \"code $?\"; stty -a; echo end");
         let demo = example("promptdemo");
         let demo = demo.to_str().expect("a UTF-8 path");
-        Pty::start(dir, Path::new("/bin/sh"), &["-c", script, demo], env)
+        Pty::start(dir, Path::new("/bin/sh"), &["-c", &script, demo], env)
     }
 
     /// Whether `stty -a` in `text` says that typed characters are shown.
@@ -66,6 +71,47 @@ mod terminal {
         for password in ["wrong", "correct", "horse"] {
             assert!(!seen.contains(password), "{seen}");
         }
+    }
+
+    /// Runs `promptdemo` with `yes` lines on stdin and answers its question with `typed`.
+    fn piped(name: &str, typed: &str) -> String {
+        let dir = Scratch::new(name);
+        let mut terminal = start_as(&dir, "printf 'y\\ny\\ny\\n' | \"$0\"", &[]);
+        terminal.wait("Key password: ");
+        terminal.wait_echo_off();
+        terminal.send("correct horse\r");
+        terminal.wait("Publish 1.2.3? [y/N] ");
+        terminal.send(typed);
+        terminal.wait("end\r\n")
+    }
+
+    #[test]
+    fn a_pipe_on_stdin_leaves_the_asking_to_the_terminal() {
+        let end = piped("prompt-piped", "yes\r");
+        assert!(end.contains("\npublished"), "{end}");
+        assert!(end.contains("code 0"), "{end}");
+    }
+
+    #[test]
+    fn a_yes_in_the_pipe_answers_nothing() {
+        let end = piped("prompt-piped-yes", "\r");
+        assert!(end.contains("not published"), "{end}");
+        assert!(end.contains("code 0"), "{end}");
+    }
+
+    #[test]
+    fn without_a_controlling_terminal_nothing_is_asked() {
+        if which("setsid").is_none() {
+            eprintln!("skipped: setsid missing");
+            return;
+        }
+        // stdin and stderr are still the pty, only the session has no terminal of its own
+        let dir = Scratch::new("prompt-setsid");
+        let mut terminal = start_as(&dir, "setsid -w \"$0\"", &[]);
+        let end = terminal.wait("end\r\n");
+        assert!(end.contains("Error: NoTerminal"), "{end}");
+        assert!(end.contains("code 1"), "{end}");
+        assert!(!end.contains("Key password"), "{end}");
     }
 
     #[test]
