@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-23
+
 ### Added
 
 - `vc_steps`: the steps of a long run, a spinner, then a line with result and duration (STEPS-1).
