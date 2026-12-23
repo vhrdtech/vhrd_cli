@@ -91,8 +91,8 @@ fn quoted(text: &str) -> String {
     format!("\"{}\"", escaped(&text))
 }
 
-/// `text` with control characters and bidi marks written as TOML escapes them, so that text from a file cannot
-/// move the cursor, start a line or reorder one.
+/// `text` with control characters, bidi characters and line separators written as TOML escapes them, so that text
+/// from a file cannot move the cursor, start a line or reorder one.
 pub(crate) fn escaped(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -103,7 +103,7 @@ pub(crate) fn escaped(text: &str) -> String {
             '\u{61c}'
             | '\u{200e}'
             | '\u{200f}'
-            | '\u{202a}'..='\u{202e}'
+            | '\u{2028}'..='\u{202e}'
             | '\u{2066}'..='\u{2069}' => {
                 push_code(&mut out, c);
             }
@@ -163,6 +163,12 @@ mod tests {
             assert!(!line.contains(['\n', '\u{1b}', '\u{202e}']), "{line:?}");
             assert_eq!(line.parse::<Table>().unwrap().get(k), Some(v), "{line}");
         }
+    }
+
+    #[test]
+    fn a_line_or_paragraph_separator_starts_no_line() {
+        assert_eq!(escaped("a\u{2028}b"), "a\\u2028b");
+        assert_eq!(escaped("a\u{2029}b"), "a\\u2029b");
     }
 
     #[test]

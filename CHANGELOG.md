@@ -7,6 +7,7 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 ### Fixed
 
 - `vc_ui::escape` also escapes U+061C, U+200E, U+200F and the separators U+2028 and U+2029 (UI-1).
+- `vc_settings` escapes U+2028 and U+2029 in the keys and values it prints (CFG-1).
 
 ## [0.3.3] - 2026-12-23
 
