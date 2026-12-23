@@ -212,7 +212,7 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
   - Why: the bots, the dashboards and scripts parse it; a silent change breaks them.
   - Example: the records admin binary's plan JSON: `v`, `ok`, exit 0/1/2/78.
   - [an internal CLI's AGENTS.md "Conventions"; an internal records tool's REC-70; clig "Future-proofing"; rule: "Compatibility only for what is in use"]
-- 📘 **Strings from outside are escaped before they reach the terminal.** A device name, a label, an error text from another process or a page is printed with control characters and bidi overrides escaped; machine output relies on JSON's own escaping.
+- 📘 **Strings from outside are escaped before they reach the terminal.** A device name, a label, an error text from another process or a page is printed with control characters, bidi characters and line separators escaped. Machine output relies on JSON's own escaping, which may leave DEL, C1 and bidi characters as they are.
   - Why: a device could otherwise move the cursor, recolour the screen or make a line read in the wrong order.
   - Example: `\u{1b}` and `\u{202e}` are shown as text (`vc_ui::escape`, `vc_ui::Untrusted`). Escape the outside piece first, then add the tool's own colour around it.
   - [wire_weaver `untrusted.rs`, TOOL-19]

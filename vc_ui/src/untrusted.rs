@@ -1,12 +1,13 @@
 //! Strings from outside escaped before they reach the terminal (guide section 6): a device name, a label, an
 //! error text from another process or a page. Left as they are, they could carry C0 or C1 control characters or
-//! Unicode bidi overrides that move the cursor, change colours, rewrite the terminal title or make a line read
-//! out of order.
+//! Unicode bidi characters that move the cursor, change colours, rewrite the terminal title or make a line read
+//! out of order, or the line and paragraph separators, at which some viewers of a log start a new line.
 //!
 //! A character that needs escaping is shown the way `{:?}` shows it in a Rust string literal (`\u{1b}`,
 //! `\u{80}`, `\u{202e}`), except `\n`, `\r` and `\t`, which get their two-character form, so one outside string
 //! can never wrap a printed line, overwrite the line above or split into two. Everything else, ASCII or not,
-//! prints as it is. JSON output skips this: JSON's own string escaping covers control characters.
+//! prints as it is. JSON output skips this: JSON has its own escapes, though a serializer may leave DEL, C1 and bidi
+//! characters as they are.
 //!
 //! The tool's own colour codes must keep working: escape the outside piece on its own, then paint around the
 //! escaped text. Never escape a line that already carries colour, or the codes themselves (which start with the
@@ -37,8 +38,8 @@ impl fmt::Display for Untrusted<'_> {
     }
 }
 
-/// `s`, or a copy with every control character and bidi override replaced by a visible escape. Borrows `s`
-/// unchanged, without allocating, when nothing needs escaping.
+/// `s`, or a copy with every control character, bidi character and line or paragraph separator replaced by a visible
+/// escape. Borrows `s` unchanged, without allocating, when nothing needs escaping.
 ///
 /// ```
 /// assert_eq!(vc_ui::escape("a\nb\u{202e}c"), "a\\nb\\u{202e}c");
@@ -63,13 +64,16 @@ pub fn escape(s: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-/// C0 controls (ESC among them) and DEL, C1 controls, and the bidi embedding, override and isolate characters.
+/// C0 controls (ESC among them) and DEL, C1 controls, the line and paragraph separators, and the bidi marks,
+/// embeddings, overrides and isolates.
 pub(crate) fn needs_escape(c: char) -> bool {
     matches!(c,
         '\u{00}'..='\u{1f}'
         | '\u{7f}'
         | '\u{80}'..='\u{9f}'
-        | '\u{202a}'..='\u{202e}'
+        | '\u{061c}'
+        | '\u{200e}'..='\u{200f}'
+        | '\u{2028}'..='\u{202e}'
         | '\u{2066}'..='\u{2069}'
     )
 }
@@ -102,6 +106,37 @@ mod tests {
     }
 
     #[test]
+    fn escapes_the_left_to_right_mark() {
+        assert_eq!(escape("a\u{200e}b"), "a\\u{200e}b");
+    }
+
+    #[test]
+    fn escapes_the_right_to_left_mark() {
+        assert_eq!(escape("a\u{200f}b"), "a\\u{200f}b");
+    }
+
+    #[test]
+    fn escapes_the_arabic_letter_mark() {
+        assert_eq!(escape("a\u{61c}b"), "a\\u{61c}b");
+    }
+
+    #[test]
+    fn escapes_the_line_separator() {
+        assert_eq!(escape("a\u{2028}b"), "a\\u{2028}b");
+    }
+
+    #[test]
+    fn escapes_the_paragraph_separator() {
+        assert_eq!(escape("a\u{2029}b"), "a\\u{2029}b");
+    }
+
+    #[test]
+    fn keeps_the_characters_beside_those_it_escapes() {
+        let s = "\u{61b}\u{61d}\u{200d}\u{2010}\u{2027}\u{202f}\u{2065}\u{206a}";
+        assert!(matches!(escape(s), Cow::Borrowed(_)));
+    }
+
+    #[test]
     fn escapes_an_osc_title_sequence() {
         assert_eq!(escape("\x1b]0;evil\x07"), "\\u{1b}]0;evil\\u{7}");
     }
@@ -115,7 +150,7 @@ mod tests {
     /// [`Untrusted`] of its own.
     #[test]
     fn debug_format_escapes_the_same_characters() {
-        let s = "evil\x1b]0;x\x07\u{202e}bidi\u{80}\x7f";
+        let s = "evil\x1b]0;x\x07\u{202e}bidi\u{80}\x7f\u{61c}\u{200e}\u{200f}\u{2028}\u{2029}";
         let debug = format!("{s:?}");
         for c in s.chars().filter(|c| needs_escape(*c)) {
             assert!(!debug.contains(c), "{c:?} not escaped by {{:?}}: {debug}");
