@@ -1,7 +1,7 @@
-//! What every CLI prints the same way (UI-1): colour that turns off without a terminal, the error line with the
+//! What every CLI prints the same way: colour that turns off without a terminal, the error line with the
 //! tool's name in front, exit codes as a documented contract, usage errors that list the choices ([`parse`]), and
-//! outside strings escaped before they reach the terminal. The rules are in the CLI UX guide, `docs/ux-guide.md`
-//! sections 6 and 7.
+//! outside strings escaped before they reach the terminal. The rules are in
+//! sections 6 and 7 of the [CLI UX guide](https://github.com/vhrdtech/vhrd_cli/blob/main/docs/ux-guide.md).
 //!
 //! A `main` that uses all of it:
 //!

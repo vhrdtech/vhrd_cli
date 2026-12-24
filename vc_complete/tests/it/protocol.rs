@@ -68,6 +68,15 @@ fn bash_quotes_values() {
 }
 
 #[test]
+fn a_value_with_a_control_character_is_left_out() {
+    let bash = [("_VC_COMP_LINE", "vcdemo open odd"), ("_CLAP_IFS", "\u{b}")];
+    assert_eq!(ask("bash", &["odd"], &bash), "");
+    let zsh = [("_CLAP_COMPLETE_INDEX", "2"), ("_CLAP_IFS", "\n")];
+    assert_eq!(ask("zsh", &["vcdemo", "open", "odd"], &zsh), "");
+    assert_eq!(ask("fish", &["vcdemo", "open", "odd"], &[]), "");
+}
+
+#[test]
 fn bash_completes_after_a_word_break() {
     let got = bash("vcdemo host user@c");
     if skip_without_bash(&got) {

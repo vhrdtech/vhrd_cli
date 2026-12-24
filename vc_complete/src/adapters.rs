@@ -11,7 +11,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
 /// The candidates from the completers, or none: an error or a panic in a completer must not reach the line being
-/// typed, so the panic message is silenced too (the process only answers this one request).
+/// typed, so the panic message is silenced too (the process only answers this one request). A value with a control
+/// character is left out: it would end the candidate early, and the shell would take the rest as another one.
 fn candidates(
     cmd: &mut Command,
     args: Vec<OsString>,
@@ -25,6 +26,9 @@ fn candidates(
     .ok()
     .and_then(Result::ok)
     .unwrap_or_default()
+    .into_iter()
+    .filter(|c| !c.get_value().to_string_lossy().contains(char::is_control))
+    .collect()
 }
 
 /// The registration script with its placeholders filled in, in one pass, so a path holding `BIN` or `VAR` stays
@@ -132,8 +136,9 @@ fn unquote(word: OsString) -> OsString {
 
 /// The first line of a help text: shells show one line per candidate.
 fn first_line(c: &CompletionCandidate) -> Option<String> {
-    c.get_help()
-        .map(|h| h.to_string().lines().next().unwrap_or_default().to_string())
+    let help = c.get_help()?.to_string();
+    let line = help.lines().next().unwrap_or_default();
+    Some(line.replace(char::is_control, " "))
 }
 
 // ---------------------------------------------------------------- bash
@@ -422,5 +427,17 @@ EXTRA"#;
             writeln!(buf)?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_help_text_is_one_line_without_control_characters() {
+        let help = |h: &str| first_line(&crate::cand("x", h));
+        assert_eq!(help("a\tb\nmore").as_deref(), Some("a b"));
+        assert_eq!(help(""), None);
     }
 }

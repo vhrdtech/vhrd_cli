@@ -18,6 +18,8 @@ fn docs() -> Vec<(String, String)> {
         ("alpha two", "the second document"),
         ("beta", "a plain name"),
         ("it's", "a name with a quote"),
+        ("odd\u{b};echo gone;", "a name with bash's separator in it"),
+        ("odd\n;echo gone;", "a name of two lines"),
     ]
     .map(|(v, h)| (v.to_string(), h.to_string()))
     .to_vec()
