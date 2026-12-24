@@ -34,7 +34,7 @@ struct Cli {}
 
 - The SHA ends in `-dirty` when the checkout has changes.
 - The time is that of the commit, not of the build, so building the same commit again gives the same line.
-- A tool installed from crates.io shows the commit that its package was made from, without the time.
+- A tool installed from crates.io shows the commit that its package was made from, and `unknown` for the time.
 - Without git, the commit is `unknown`. The build never fails because of it.
 
 ## License

@@ -31,7 +31,7 @@
 //!
 //! The commit time, not the clock, so a rebuild of an unchanged commit gives the same output. Both git values
 //! are `unknown` without git or outside a repository. A package from crates.io has no repository: its SHA comes from
-//! the `.cargo_vcs_info.json` that cargo puts into it, and the line leaves the time out. The build script is worktree-safe: it watches the real
+//! the `.cargo_vcs_info.json` that cargo puts into it, and the time is `unknown`. The build script is worktree-safe: it watches the real
 //! git directory's `HEAD` and index and the shared branch ref and `packed-refs`, so cargo rebuilds when a commit
 //! is made and not otherwise.
 
@@ -54,7 +54,7 @@ impl Info {
     /// assert_eq!(info.line(), "0.3.1 (efc600d, commit 26 Oct 2026 10:02 UTC)");
     /// ```
     pub fn line(&self) -> String {
-        format!("{} ({})", self.version, commit(self.sha, self.time))
+        format!("{} ({}, commit {})", self.version, self.sha, self.time)
     }
 
     /// The whole `--version` output: `tool 0.3.1 (efc600d, commit 26 Oct 2026 10:02 UTC)`.
@@ -65,15 +65,6 @@ impl Info {
     /// ```
     pub fn line_named(&self, name: &str) -> String {
         format!("{name} {}", self.line())
-    }
-}
-
-/// `efc600d, commit 26 Oct 2026 10:02 UTC`, or the SHA alone where the time is unknown.
-fn commit(sha: &str, time: &str) -> String {
-    if time == UNKNOWN {
-        sha.to_string()
-    } else {
-        format!("{sha}, commit {time}")
     }
 }
 
@@ -96,7 +87,14 @@ macro_rules! build_info {
 #[macro_export]
 macro_rules! version {
     () => {
-        concat!(env!("CARGO_PKG_VERSION"), " (", env!("VC_COMMIT"), ")")
+        concat!(
+            env!("CARGO_PKG_VERSION"),
+            " (",
+            env!("VC_GIT_SHA"),
+            ", commit ",
+            env!("VC_COMMIT_TIME"),
+            ")"
+        )
     };
 }
 
@@ -187,7 +185,7 @@ fn packaged_sha(info: &str) -> Option<&str> {
     if is_sha { sha.get(..7) } else { None }
 }
 
-/// For `build.rs`: sets `VC_GIT_SHA`, `VC_COMMIT_TIME` and `VC_COMMIT` for [`build_info!`] and [`version!`] and tells cargo which git files
+/// For `build.rs`: sets `VC_GIT_SHA` and `VC_COMMIT_TIME` for [`build_info!`] and [`version!`] and tells cargo which git files
 /// to watch. Runs git in the current directory, which cargo sets to the package's.
 pub fn emit() {
     let info = collect(Path::new("."));
@@ -196,10 +194,6 @@ pub fn emit() {
     }
     println!("cargo:rustc-env=VC_GIT_SHA={}", info.sha);
     println!("cargo:rustc-env=VC_COMMIT_TIME={}", info.time);
-    println!(
-        "cargo:rustc-env=VC_COMMIT={}",
-        commit(&info.sha, &info.time)
-    );
 }
 
 /// `3 Oct 2026 18:20 UTC` from Unix seconds, without a date crate.

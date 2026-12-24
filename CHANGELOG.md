@@ -4,6 +4,10 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Fixed
+
+- `vc_build`: the `--version` line keeps its form where the commit time is unknown (VER-1).
+
 ## [0.3.4] - 2026-12-24
 
 ### Added
