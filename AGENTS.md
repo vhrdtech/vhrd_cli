@@ -82,7 +82,7 @@ Work happens on a session branch. It reaches main only through the maintainer's 
 - A branch never touches the version: no manifest bump, no `## [x.y.z]` heading, no tag. Its CHANGELOG entries go under `[Unreleased]`.
 - Landing rebases the branch onto main, runs `just lint` and `just test` as the gate, and makes one `release: x.y.z` commit that bumps `[workspace.package]` and turns `[Unreleased]` into `## [x.y.z] - date`, with an annotated tag `vX.Y.Z`. Tags are never moved.
 - Before 1.0, patch for additive or compatible changes, minor only for a breaking one. From 1.0, minor for Added/Deprecated, patch for fixes, major only when the maintainer says so.
-- Publishing a crate to crates.io waits for the maintainer's OK.
+- Publishing a crate to crates.io waits for the maintainer's OK. `vc_build`, `vc_ui` and `vc_complete` are published, from the release commit; each has a README for its page there and links to the license files.
 
 ## Public repo
 

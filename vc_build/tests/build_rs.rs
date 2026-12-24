@@ -43,6 +43,6 @@ fn package_prints_its_version_line() {
     );
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "demo 1.2.3 (unknown, commit unknown)\ndemo 1.2.3 (unknown, commit unknown)"
+        "demo 1.2.3 (unknown)\ndemo 1.2.3 (unknown)"
     );
 }

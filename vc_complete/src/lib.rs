@@ -289,3 +289,8 @@ where
         Err(_) => Vec::new(),
     }
 }
+
+/// The example in the README compiles.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;

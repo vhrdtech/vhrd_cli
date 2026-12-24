@@ -42,10 +42,11 @@ The other `vc_*` crates are planned under their areas below.
 ## REPO: the repo itself
 
 - ✅ **REPO-1 workspace-skeleton**: the Cargo workspace, dual MIT or Apache-2.0, the just recipes `test` (with `--changed`), `lint`, `install` and `deploy`, nextest with a slow-test kill, the Rust build profiles. `repo_checks/tests/docs.rs` keeps the guide's path, sections and links, and keeps private paths out of the Markdown.
+- 🚧 **REPO-2 crates-io**: `vc_build`, `vc_ui` and `vc_complete` on crates.io, each with a README and the license files. The packages are ready; the first upload is open.
 
 ## VER: the --version line
 
-- ✅ **VER-1 vc-build**: [`vc_build`](vc_build/src/lib.rs), the `--version` line `tool 0.4.2 (a1b2c3d-dirty, commit 3 Oct 2026 18:20 UTC)` from a worktree-safe `build.rs` helper without extra crates (guide section 11): `vc_build::emit()` in build.rs, `build_info!()` and `Info::line()` in the binary, `version!()` for clap's `#[command(version = ...)]`. The commit's time, `-dirty` from `git status --porcelain`, `unknown` without git. v0.1.
+- ✅ **VER-1 vc-build**: [`vc_build`](vc_build/src/lib.rs), the `--version` line `tool 0.4.2 (a1b2c3d-dirty, commit 3 Oct 2026 18:20 UTC)` from a worktree-safe `build.rs` helper without extra crates (guide section 11): `vc_build::emit()` in build.rs, `build_info!()` and `Info::line()` in the binary, `version!()` for clap's `#[command(version = ...)]`. The commit's time, `-dirty` from `git status --porcelain` (cargo's own mark in a checkout does not count), the SHA of `.cargo_vcs_info.json` in a crates.io package, `unknown` without git. v0.1.
 
 ## UI: colour, errors and safe printing
 

@@ -50,3 +50,8 @@ pub use parse::{matches, parse, try_matches_from, try_parse_from};
 pub use signal::restore_sigpipe;
 pub use untrusted::{Untrusted, escape};
 pub use width::{strip_ansi, visible_width};
+
+/// The example in the README compiles.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
