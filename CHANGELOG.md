@@ -4,6 +4,10 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `vc_build`, `vc_ui` and `vc_complete` have a README and the license files in their packages, ready for crates.io (REPO-2).
+
 ### Changed
 
 - `vc_build`: the `--version` line leaves the commit time out where it is unknown (VER-1).

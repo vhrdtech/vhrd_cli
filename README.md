@@ -17,7 +17,7 @@ Small shared crates for Rust command-line tools, and the guide they follow: the 
   - `vc_release_key`: a minisign release key read from a KeePassXC database and opened at the terminal.
   - planned: `vc_template`: a small CLI that shows every piece.
 
-A CLI takes them as git dependencies on the default branch, with no tag or rev: `vc_ui = { git = "https://github.com/vhrdtech/vhrd_cli" }`. Its Cargo.lock fixes the version.
+`vc_build`, `vc_ui` and `vc_complete` are on crates.io: `vc_ui = "0.3"`. A CLI takes the others as git dependencies on the default branch, with no tag or rev: `vc_picker = { git = "https://github.com/vhrdtech/vhrd_cli" }`. Its Cargo.lock fixes the version.
 
 Heavy parts (progress bars, the terminal UI of the picker) sit in crates of their own, so a small CLI pays only for what it uses.
 

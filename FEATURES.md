@@ -42,6 +42,7 @@ The other `vc_*` crates are planned under their areas below.
 ## REPO: the repo itself
 
 - ✅ **REPO-1 workspace-skeleton**: the Cargo workspace, dual MIT or Apache-2.0, the just recipes `test` (with `--changed`), `lint`, `install` and `deploy`, nextest with a slow-test kill, the Rust build profiles. `repo_checks/tests/docs.rs` keeps the guide's path, sections and links, and keeps private paths out of the Markdown.
+- 🚧 **REPO-2 crates-io**: `vc_build`, `vc_ui` and `vc_complete` on crates.io, each with a README and the license files. The packages are ready; the first upload is open.
 
 ## VER: the --version line
 
