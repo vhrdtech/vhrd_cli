@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-24
+
 ### Fixed
 
 - `vc_complete` leaves out a value with a control character: bash could take part of it unquoted (COMP-1).
