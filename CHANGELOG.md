@@ -4,6 +4,8 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-24
+
 ### Added
 
 - `vc_build`, `vc_ui` and `vc_complete` have a README and the license files in their packages, ready for crates.io (REPO-2).
