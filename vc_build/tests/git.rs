@@ -64,6 +64,30 @@ fn dirty_tree() {
 }
 
 #[test]
+fn the_mark_of_a_cargo_checkout_is_no_change() {
+    let dir = repo("cargo-ok");
+    std::fs::write(dir.join(".cargo-ok"), "").unwrap();
+    assert!(!collect(&dir).sha.contains("dirty"));
+    std::fs::write(dir.join("new.txt"), "new").unwrap();
+    assert!(collect(&dir).sha.ends_with("-dirty"));
+}
+
+#[test]
+fn a_package_says_its_own_commit() {
+    // the repository around it, such as a home directory kept in git, is not the package's
+    let dir = repo("package");
+    let sha = "0123456789abcdef0123456789abcdef01234567";
+    let file = dir.join(".cargo_vcs_info.json");
+    std::fs::write(&file, format!("{{ \"git\": {{ \"sha1\": \"{sha}\" }} }}")).unwrap();
+    let info = collect(&dir);
+    assert_eq!(
+        (info.sha.as_str(), info.time.as_str()),
+        ("0123456", "unknown")
+    );
+    assert_eq!(info.watch, [file]);
+}
+
+#[test]
 fn worktree_watches_the_real_git_dirs() {
     let main = repo("wt-main");
     let wt = scratch("wt-linked").join("tree");

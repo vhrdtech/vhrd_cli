@@ -6,10 +6,10 @@
 //!
 //! ```toml
 //! [dependencies]
-//! vc_build = "0.1"
+//! vc_build = "0.3"
 //!
 //! [build-dependencies]
-//! vc_build = "0.1"
+//! vc_build = "0.3"
 //! ```
 //!
 //! ```ignore
@@ -30,7 +30,8 @@
 //! ```
 //!
 //! The commit time, not the clock, so a rebuild of an unchanged commit gives the same output. Both git values
-//! are `unknown` without git or outside a repository. The build script is worktree-safe: it watches the real
+//! are `unknown` without git or outside a repository. A package from crates.io has no repository: its SHA comes from
+//! the `.cargo_vcs_info.json` that cargo puts into it, and the line leaves the time out. The build script is worktree-safe: it watches the real
 //! git directory's `HEAD` and index and the shared branch ref and `packed-refs`, so cargo rebuilds when a commit
 //! is made and not otherwise.
 
@@ -53,7 +54,7 @@ impl Info {
     /// assert_eq!(info.line(), "0.3.1 (efc600d, commit 26 Oct 2026 10:02 UTC)");
     /// ```
     pub fn line(&self) -> String {
-        format!("{} ({}, commit {})", self.version, self.sha, self.time)
+        format!("{} ({})", self.version, commit(self.sha, self.time))
     }
 
     /// The whole `--version` output: `tool 0.3.1 (efc600d, commit 26 Oct 2026 10:02 UTC)`.
@@ -64,6 +65,15 @@ impl Info {
     /// ```
     pub fn line_named(&self, name: &str) -> String {
         format!("{name} {}", self.line())
+    }
+}
+
+/// `efc600d, commit 26 Oct 2026 10:02 UTC`, or the SHA alone where the time is unknown.
+fn commit(sha: &str, time: &str) -> String {
+    if time == UNKNOWN {
+        sha.to_string()
+    } else {
+        format!("{sha}, commit {time}")
     }
 }
 
@@ -86,16 +96,18 @@ macro_rules! build_info {
 #[macro_export]
 macro_rules! version {
     () => {
-        concat!(
-            env!("CARGO_PKG_VERSION"),
-            " (",
-            env!("VC_GIT_SHA"),
-            ", commit ",
-            env!("VC_COMMIT_TIME"),
-            ")"
-        )
+        concat!(env!("CARGO_PKG_VERSION"), " (", env!("VC_COMMIT"), ")")
     };
 }
+
+/// Stands for what git cannot say.
+const UNKNOWN: &str = "unknown";
+
+/// The file that cargo puts into a package, with the commit it was made from.
+const PACKAGED: &str = ".cargo_vcs_info.json";
+
+/// The file that cargo leaves in the checkout of a git dependency or a `cargo install --git`, as git lists it.
+const CARGO_MARK: &str = "?? .cargo-ok";
 
 /// What git said about a checkout.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -110,7 +122,17 @@ pub struct GitInfo {
 }
 
 /// Asks git about the checkout at `dir`. Never fails: anything git cannot say is `unknown`.
+///
+/// In an unpacked package the answer is the commit that cargo wrote into it, never that of a repository around it.
 pub fn collect(dir: &Path) -> GitInfo {
+    if let Ok(info) = std::fs::read_to_string(dir.join(PACKAGED)) {
+        return GitInfo {
+            sha: packaged_sha(&info).unwrap_or(UNKNOWN).to_string(),
+            time: UNKNOWN.to_string(),
+            watch: vec![dir.join(PACKAGED)],
+        };
+    }
+
     let git = |args: &[&str]| -> Option<String> {
         let out = Command::new("git")
             .args(args)
@@ -145,19 +167,27 @@ pub fn collect(dir: &Path) -> GitInfo {
     }
 
     let sha = match git(&["rev-parse", "--short", "HEAD"]) {
-        None => "unknown".to_string(),
+        None => UNKNOWN.to_string(),
         Some(sha) => match git(&["status", "--porcelain"]) {
-            Some(changes) if changes.is_empty() => sha,
+            Some(changes) if changes.lines().all(|l| l == CARGO_MARK) => sha,
             _ => format!("{sha}-dirty"),
         },
     };
     let time = git(&["log", "-1", "--format=%ct"])
         .and_then(|s| s.parse::<i64>().ok())
-        .map_or_else(|| "unknown".to_string(), format_time);
+        .map_or_else(|| UNKNOWN.to_string(), format_time);
     GitInfo { sha, time, watch }
 }
 
-/// For `build.rs`: sets `VC_GIT_SHA` and `VC_COMMIT_TIME` for [`build_info!`] and tells cargo which git files
+/// The first 7 digits of the `sha1` in a `.cargo_vcs_info.json`, read without a JSON crate.
+fn packaged_sha(info: &str) -> Option<&str> {
+    let (_, rest) = info.split_once("\"sha1\"")?;
+    let sha = rest.split('"').nth(1)?;
+    let is_sha = sha.len() >= 40 && sha.bytes().all(|b| b.is_ascii_hexdigit());
+    if is_sha { sha.get(..7) } else { None }
+}
+
+/// For `build.rs`: sets `VC_GIT_SHA`, `VC_COMMIT_TIME` and `VC_COMMIT` for [`build_info!`] and [`version!`] and tells cargo which git files
 /// to watch. Runs git in the current directory, which cargo sets to the package's.
 pub fn emit() {
     let info = collect(Path::new("."));
@@ -166,6 +196,10 @@ pub fn emit() {
     }
     println!("cargo:rustc-env=VC_GIT_SHA={}", info.sha);
     println!("cargo:rustc-env=VC_COMMIT_TIME={}", info.time);
+    println!(
+        "cargo:rustc-env=VC_COMMIT={}",
+        commit(&info.sha, &info.time)
+    );
 }
 
 /// `3 Oct 2026 18:20 UTC` from Unix seconds, without a date crate.
@@ -217,6 +251,18 @@ mod tests {
         assert_eq!(format_time(951_782_400), "29 Feb 2000 00:00 UTC");
         assert_eq!(format_time(1_791_021_720), "3 Oct 2026 10:02 UTC");
         assert_eq!(format_time(-1), "31 Dec 1969 23:59 UTC");
+    }
+
+    #[test]
+    fn packaged_shas() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let info = format!(
+            "{{\n  \"git\": {{\n    \"sha1\": \"{sha}\"\n  }},\n  \"path_in_vcs\": \"\"\n}}"
+        );
+        assert_eq!(packaged_sha(&info), Some("0123456"));
+        assert_eq!(packaged_sha("{ \"git\": { \"sha1\": \"no sha\" } }"), None);
+        assert_eq!(packaged_sha("{ \"path_in_vcs\": \"sha1\" }"), None);
+        assert_eq!(packaged_sha(""), None);
     }
 
     #[test]
