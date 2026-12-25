@@ -93,3 +93,17 @@ fn a_terminal_shows_the_bars_side_by_side_then_their_results() {
     terminal.send("\x04");
     terminal.wait("✘\x1b[0m Downloading b.zip: failed (");
 }
+
+#[cfg(unix)]
+#[test]
+fn a_bar_moves_while_it_is_redrawn() {
+    let dir = Scratch::new("bars-run");
+    let mut terminal = vc_test::Pty::start(&dir, &example("bardemo"), &[], &[]);
+    terminal.wait("0 B of 2.0 MB");
+    // the redraws and the moves take the same locks: in another order each would wait for the other for ever
+    for _ in 0..5 {
+        terminal.send("a run\n");
+    }
+    terminal.send("a done\n");
+    terminal.wait("Downloaded a (");
+}

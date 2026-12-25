@@ -51,7 +51,8 @@ impl Bars {
         let started = Instant::now();
         let transfer = Arc::new(Mutex::new(Transfer::new(total)));
         let drawn = self.lines.add(ProgressBar::no_length());
-        if !drawn.is_hidden() {
+        let plain = drawn.is_hidden();
+        if !plain {
             let (transfer, doing) = (Arc::clone(&transfer), doing.clone());
             let line = move |_: &ProgressState, out: &mut dyn std::fmt::Write| {
                 let columns = columns().saturating_sub(COLUMNS_AROUND);
@@ -74,6 +75,7 @@ impl Bars {
             transfer,
             lines: self.lines.clone(),
             drawn,
+            plain,
             said: Duration::ZERO,
             finished: false,
         }
@@ -99,6 +101,8 @@ pub struct Bar {
     transfer: Arc<Mutex<Transfer>>,
     lines: MultiProgress,
     drawn: ProgressBar,
+    /// No bar is drawn; lines say how far it is.
+    plain: bool,
     /// When the last plain line was due, since the start.
     said: Duration,
     finished: bool,
@@ -114,9 +118,10 @@ impl Bar {
     /// terminal the plain lines are written here.
     pub fn at(&mut self, done: Bytes) {
         let now = self.started.elapsed();
+        // nothing of indicatif while this is locked: a redraw locks the bar first, then the transfer
         let mut transfer = self.transfer.lock().unwrap_or_else(PoisonError::into_inner);
         transfer.at(done, now);
-        let due = self.drawn.is_hidden() && now.saturating_sub(self.said) >= LOG_EVERY;
+        let due = self.plain && now.saturating_sub(self.said) >= LOG_EVERY;
         let text = due.then(|| transfer.text(now, Paint::stderr()));
         drop(transfer);
         if let Some(text) = text {
