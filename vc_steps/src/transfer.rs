@@ -1,5 +1,5 @@
-//! An amount of data, and how far a transfer is, as text: the amount, the speed, the time left. It reads no clock: every call takes the time
-//! since the start.
+//! An amount of data, and how far a transfer is, as text: the amount, the speed, the time left. It reads no clock:
+//! every call takes the time since the start.
 
 use std::collections::VecDeque;
 use std::fmt;
