@@ -12,7 +12,7 @@ Small shared crates for Rust command-line tools, and the guide they follow: the 
   - `vc_picker`: a fuzzy picker below the prompt, opened by Tab when a value has several hits or by a key such as Alt+D.
   - `vc_secret_file`: secret files on Windows, sealed with DPAPI for the user, their owner checked, access for the owner alone.
   - `vc_settings`: settings from defaults, files, environment variables and flags in one typed struct, with the origin of every value.
-  - `vc_steps`: the steps of a long run, a spinner while each works, then one line with its result and duration; tables and deploy summaries are planned.
+  - `vc_steps`: the steps of a long run, a spinner while each works, or a bar with speed and time left for a transfer, then one line with its result and duration; tables and deploy summaries are planned.
   - `vc_prompt`: a yellow frame where a person has to act, passwords shown as `*`, yes or no questions, and tries that end.
   - `vc_release_key`: a minisign release key read from a KeePassXC database and opened at the terminal.
   - planned: `vc_template`: a small CLI that shows every piece.

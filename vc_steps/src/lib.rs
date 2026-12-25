@@ -18,6 +18,19 @@
 //! // afterwards:     ✔ Uploaded 3 files (4.2 s)
 //! assert_eq!(upload().unwrap(), 3);
 //! ```
+//!
+//! A transfer with a known amount is a [`Bar`], one of several at once in [`Bars`]:
+//!
+//! ```text
+//! ⠹ Downloading app.tar.gz  ━━━━━━──────────────  23.4 MB of 72.8 MB, 350 KB/s, 2 min 21 s left
+//! ⠹ Downloading app.zip  ━━──────────────────  7.6 MB of 72.9 MB, no data for 20 s
+//! ```
+
+mod bars;
+mod transfer;
+
+pub use bars::{Bar, Bars};
+pub use transfer::Bytes;
 
 use std::io::{IsTerminal as _, Write as _};
 use std::time::{Duration, Instant};
@@ -87,8 +100,7 @@ impl Step {
     fn finish(&mut self, mark: &str, text: &str) {
         self.finished = true;
         self.spinner.finish_and_clear();
-        let took = duration(self.started.elapsed());
-        print_line(&format!("{mark} {text} ({took})"));
+        print_line(&end_line(mark, text, self.started));
     }
 }
 
@@ -99,6 +111,11 @@ impl Drop for Step {
             self.finish(&Paint::stderr().paint(ERR, "✘"), &why);
         }
     }
+}
+
+/// The line that stays of a step: a mark, its result and how long it took.
+fn end_line(mark: &str, text: &str, started: Instant) -> String {
+    format!("{mark} {text} ({})", duration(started.elapsed()))
 }
 
 /// One line on stderr.
@@ -114,12 +131,22 @@ fn print_line(line: &str) {
 ///
 /// assert_eq!(vc_steps::duration(Duration::from_millis(1449)), "1.4 s");
 /// assert_eq!(vc_steps::duration(Duration::from_secs(125)), "2 min 5 s");
+/// assert_eq!(vc_steps::duration(Duration::from_secs(90 * 60)), "1 h 30 min");
 /// ```
 pub fn duration(took: Duration) -> String {
     let seconds = took.as_secs();
     if seconds < 60 {
         format!("{seconds}.{} s", took.subsec_millis() / 100)
     } else {
-        format!("{} min {} s", seconds / 60, seconds % 60)
+        in_seconds(took)
+    }
+}
+
+/// A duration without parts of a second, in its two largest units.
+fn in_seconds(took: Duration) -> String {
+    match took.as_secs() {
+        s @ ..60 => format!("{s} s"),
+        s @ 60..3600 => format!("{} min {} s", s / 60, s % 60),
+        s @ 3600.. => format!("{} h {} min", s / 3600, s % 3600 / 60),
     }
 }

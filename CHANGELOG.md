@@ -4,6 +4,15 @@ All notable changes to the vhrd_cli crates and docs. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `vc_steps`: `Bar` and `Bars` show transfers side by side: amount, speed, time left, or a stall (STEPS-1).
+- `vc_steps`: `Bytes` writes an amount of data as people do, such as `72.8 MB` (STEPS-1).
+
+### Changed
+
+- `vc_steps`: `duration` has hours, such as `1 h 30 min` (STEPS-1).
+
 ## [0.3.6] - 2026-12-24
 
 ### Fixed

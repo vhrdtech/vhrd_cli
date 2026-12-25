@@ -1428,6 +1428,7 @@ name = "vc_steps"
 version = "0.3.6"
 dependencies = [
  "indicatif",
+ "terminal_size",
  "vc_test",
  "vc_ui",
 ]

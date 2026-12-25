@@ -253,6 +253,9 @@ The rules every UI shares live once, in [vhrd_egui's UX guide, section 2](https:
   - Why: a silent program looks broken; a bar in a log is garbage.
   - Example: uploads, downloads, builds over ssh, imports, scans, deploys to many machines.
   - [rule: "Progress"; clig "Show progress if something takes a long time"]
+- 💡 **Slow and stuck look different.** A transfer says its amount, speed and time left; when nothing has arrived for some seconds it says that instead (`no data for 20 s`). Without a terminal a plain line says how far it is now and then.
+  - Why: a spinner alone turns the same way over a slow link and a dead one.
+  - Example: `vc_steps`' `Bar` and `Bars`.
 - 💡 **Say something within 100 ms,** before a network call starts.
   - [clig "Responsive is more important than fast"]
 - 🔒 **Deploys and other multi-step, multi-node runs read like a good installer:** a header per step saying what it does and on which node (`[server-a] uploading a service, 0.19.0`), start time and duration, colour for ok / skipped / failed, real progress bars (not raw rsync or cargo lines), and a summary table at the end (node, before, after, result). The logic lives in a Rust command (`deploy`, `ship`); recipes just call it.

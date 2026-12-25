@@ -74,7 +74,7 @@ The other `vc_*` crates are planned under their areas below.
 
 ## STEPS: long runs
 
-- 🚧 **STEPS-1 vc-steps**: [`vc_steps`](vc_steps/src/lib.rs), on indicatif (guide section 8). Done: `Step`, a spinner with the elapsed time, then one line with a mark, the result and the duration; `start_with_output` for a program that prints itself; a step dropped by `?` leaves a failed line; one line per step without a terminal. Tests: `tests/it` drives `stepdemo` in a pipe and a pty. Missing: headers per step and node, progress bars, tables measured on visible text, the deploy summary.
+- 🚧 **STEPS-1 vc-steps**: [`vc_steps`](vc_steps/src/lib.rs), on indicatif (guide section 8). Done: `Step`, a spinner with the elapsed time, then one line with a mark, the result and the duration; `start_with_output` for a program that prints itself; a step dropped by `?` leaves a failed line; one line per step without a terminal. `Bar` and `Bars` (`bars.rs`, the text in `transfer.rs`): transfers side by side with a bar, the amount, the speed, the time left, "no data for 20 s" when nothing comes; without a terminal a plain line a minute. Tests: the text with an injected clock; `tests/it` drives `stepdemo` and `bardemo` in a pipe and a pty. Missing: headers per step and node, tables measured on visible text, the deploy summary.
 
 ## PROMPT: asking a person
 
